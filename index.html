@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1b1030">
+<title>RUBINUS — Quest Wheel System</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{font-family:'Press Start 2P',monospace;background:#0a0f1e;color:#e8e8f0;min-height:100vh;overflow-x:hidden;font-size:10px;line-height:1.7}
+canvas.spr{image-rendering:pixelated}
+
+#terrain{position:fixed;inset:0;z-index:0}
+#scan{position:fixed;inset:0;z-index:60;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px)}
+
+header{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px;padding:10px;background:linear-gradient(180deg,rgba(27,16,48,.98),rgba(20,12,36,.95));border-bottom:3px solid #000;box-shadow:0 3px 0 #c8a44c,0 6px 0 #000,0 10px 20px rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+#logoFrame{background:linear-gradient(135deg,#1a1a3a,#0d0820);border:3px solid #c8a44c;box-shadow:0 0 0 3px #000,inset 0 0 20px rgba(255,210,74,.1);padding:3px;line-height:0;border-radius:4px}
+.htitle{flex:1;min-width:0}
+.htitle b{color:#ffd24a;font-size:12px;text-shadow:2px 2px #7a1020,0 0 10px rgba(255,210,74,.3);display:block}
+.htitle span{color:#9a8fc0;font-size:7px;text-shadow:0 0 5px rgba(154,143,192,.5)}
+.chip{display:flex;align-items:center;gap:5px;background:linear-gradient(180deg,#1a1a3a,#0d0820);border:2px solid #000;box-shadow:0 0 0 2px #c8a44c,inset 0 2px 4px rgba(255,255,255,.05);padding:5px 7px;color:#ffd24a;font-size:9px;white-space:nowrap;border-radius:4px}
+.chip.neg{color:#ff5b5b}
+#timerChip{color:#7ef0ff;box-shadow:0 0 0 2px #3fa7dd,inset 0 2px 4px rgba(63,167,221,.1)}
+.hbtn{background:linear-gradient(180deg,#3a3a4a,#2a2a3a);border:2px solid #000;box-shadow:0 0 0 2px #555,inset 0 2px 4px rgba(255,255,255,.1);color:#aaa;font-family:inherit;font-size:7px;padding:6px 5px;cursor:pointer;border-radius:4px;transition:all .2s}
+.hbtn:active{transform:scale(.95)}
+.hbtn.on{color:#7dff8a;box-shadow:0 0 0 2px #2e7d32,0 0 15px rgba(46,125,50,.3)}
+
+main{position:relative;z-index:1;padding:12px 10px 130px;max-width:560px;margin:0 auto}
+.panel{background:linear-gradient(180deg,rgba(30,30,40,.95),rgba(20,20,30,.95));border:3px solid #000;outline:3px solid #c8a44c;outline-offset:2px;margin:0 0 16px;padding:14px;position:relative;backdrop-filter:blur(2px);border-radius:8px;box-shadow:0 8px 25px rgba(0,0,0,.4)}
+.panel h2{color:#ffd24a;font-size:10px;margin-bottom:12px;text-shadow:2px 2px 0 #000,0 0 10px rgba(255,210,74,.3)}
+
+.lights{height:10px;margin:-4px -4px 12px;background:repeating-linear-gradient(90deg,#ffd24a 0 6px,#3a2a10 6px 12px);animation:chase 1s steps(2) infinite;border:2px solid #000;border-radius:3px;box-shadow:0 0 15px rgba(255,210,74,.3)}
+@keyframes chase{to{background-position:12px 0}}
+
+.btn{font-family:inherit;background:linear-gradient(180deg,#3a3a4a,#2a2a3a);color:#ffd24a;border:3px solid #000;box-shadow:0 0 0 2px #c8a44c,0 4px 0 #000,inset 0 2px 4px rgba(255,255,255,.1);padding:11px 12px;font-size:9px;cursor:pointer;text-transform:uppercase;border-radius:6px;transition:all .15s}
+.btn:active{transform:translateY(3px);box-shadow:0 0 0 2px #c8a44c,0 1px 0 #000}
+.btn:hover{filter:brightness(1.1)}
+.btn.red{color:#ffb3b3;box-shadow:0 0 0 2px #d94a3d,0 4px 0 #000,inset 0 2px 4px rgba(217,74,61,.2)}
+.btn.green{color:#c2ffc9;box-shadow:0 0 0 2px #58b368,0 4px 0 #000,inset 0 2px 4px rgba(88,179,104,.2)}
+.btn.blue{color:#c9f2ff;box-shadow:0 0 0 2px #3fa7dd,0 4px 0 #000,inset 0 2px 4px rgba(63,167,221,.2)}
+.btn.big{width:100%;padding:15px;font-size:12px}
+.btn:disabled{opacity:.4}
+
+.wcard{display:flex;gap:10px;align-items:center;background:linear-gradient(180deg,rgba(25,25,35,.95),rgba(15,15,22,.95));border:3px solid #000;box-shadow:0 0 0 2px #444,inset 0 2px 4px rgba(255,255,255,.05);padding:12px;margin-bottom:12px;border-radius:6px;transition:all .2s}
+.wcard:hover{box-shadow:0 0 0 2px #666,0 4px 15px rgba(0,0,0,.3)}
+.wcard .wi{flex:1;min-width:0}
+.wcard b{color:#fff;font-size:9px;display:block;word-break:break-word;text-shadow:1px 1px 2px rgba(0,0,0,.5)}
+.wcard small{color:#8a80b0;font-size:7px;display:block;margin-top:4px}
+
+.badge{display:inline-block;font-size:7px;padding:2px 5px;border:2px solid #000;margin-right:4px;border-radius:3px}
+.b-ruby{background:linear-gradient(180deg,#8a1a2a,#5c0a18);color:#ff8090}.b-diamond{background:linear-gradient(180deg,#1a5a8a,#0a3a5c);color:#7ed6ff}.b-time{background:linear-gradient(180deg,#1a7a3a,#0a4a2a);color:#7dff8a}.b-bonus{background:linear-gradient(180deg,#8a6a1a,#4a3a00);color:#ffd24a}.b-episode{background:linear-gradient(180deg,#8a1a6a,#5c0a4a);color:#ff80d0}.b-none{background:linear-gradient(180deg,#555,#333);color:#ccc}.b-action{background:linear-gradient(180deg,#4a1a6a,#2a0a3a);color:#e0a0ff}.b-reward{background:linear-gradient(180deg,#1a6a4a,#0a3a2a);color:#a0ffc0}.b-redirect{background:linear-gradient(180deg,#6a4a1a,#3a2a0a);color:#ffd24a}
+
+.pend{background:linear-gradient(180deg,#3a1a2a,#241018);border:3px solid #000;outline:3px solid #d94a3d;outline-offset:2px;padding:12px;margin-bottom:14px;animation:blink 1s steps(2) infinite;border-radius:6px}
+@keyframes blink{50%{outline-color:#5c0a18}}
+.pend b{color:#ffb3b3;font-size:9px;display:block;margin:6px 0;text-shadow:1px 1px 2px #000}
+
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.row .lbl{flex:1;min-width:120px}
+input,select{font-family:inherit;font-size:9px;background:linear-gradient(180deg,#1a1a3a,#0d0820);color:#fff;border:3px solid #000;box-shadow:0 0 0 2px #555,inset 0 2px 4px rgba(0,0,0,.3);padding:9px;width:100%;border-radius:4px}
+input:focus,select:focus{outline:none;box-shadow:0 0 0 2px #c8a44c,0 0 15px rgba(255,210,74,.2)}
+
+.stat{display:flex;justify-content:space-between;border-bottom:2px dotted #333;padding:6px 2px;font-size:8px;color:#9a8fc0}
+.stat b{color:#ffd24a}
+#wheelCanvas{image-rendering:pixelated;width:min(80vw,320px);height:auto;display:block;margin:6px auto;filter:drop-shadow(0 0 20px rgba(255,210,74,.3))}
+
+nav{position:fixed;bottom:0;left:0;right:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(180deg,rgba(27,16,48,.95),rgba(20,12,36,.98));border-top:3px solid #000;box-shadow:0 -3px 0 #c8a44c,0 -10px 30px rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+nav button{background:none;border:none;font-family:inherit;color:#8a80b0;font-size:7px;padding:8px 2px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;position:relative;transition:all .2s}
+nav button.on{color:#ffd24a;text-shadow:0 0 10px rgba(255,210,74,.5)}
+nav button .nbadge{position:absolute;margin:-6px 0 0 22px;background:#d94a3d;color:#fff;font-size:7px;padding:2px 4px;border:2px solid #000;border-radius:10px}
+
+#fab{position:fixed;right:16px;bottom:86px;z-index:31;width:58px;height:58px;background:linear-gradient(180deg,#ff5a4a,#d94a3d);color:#fff;border:3px solid #000;box-shadow:0 0 0 3px #ffd24a,0 5px 0 #000,0 10px 20px rgba(0,0,0,.3);font-family:inherit;font-size:22px;cursor:pointer;border-radius:50%;transition:all .2s}
+#fab:active{transform:translateY(3px)}
+#fab:hover{filter:brightness(1.1)}
+
+#mroot{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(5,3,15,.9);padding:16px;backdrop-filter:blur(4px)}
+#mbox{background:linear-gradient(180deg,#1a1a2a,#171722);border:3px solid #000;outline:3px solid #c8a44c;outline-offset:3px;padding:16px;width:100%;max-width:420px;max-height:82vh;overflow-y:auto;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#mbox h3{color:#ffd24a;font-size:11px;margin-bottom:12px;text-shadow:2px 2px 0 #000,0 0 10px rgba(255,210,74,.3)}
+#mbox .sub{color:#9a8fc0;font-size:8px;margin-bottom:10px}
+
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:80;background:linear-gradient(180deg,#1a1a3a,#000);border:3px solid #ffd24a;color:#ffd24a;padding:10px 14px;font-size:9px;display:none;text-align:center;max-width:90vw;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 20px rgba(255,210,74,.2)}
+
+.srow{display:flex;gap:6px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
+.srow input[type=text]{flex:1;min-width:90px}
+.srow input[type=number]{width:64px;flex:none}
+.srow .swt{width:52px!important;flex:none}
+.srow .spc{font-size:7px;color:#7dff8a;min-width:36px;text-align:right}
+
+#levelBar{background:linear-gradient(180deg,#1a1a3a,#0d0820);border:2px solid #000;box-shadow:0 0 0 2px #c8a44c,inset 0 2px 4px rgba(0,0,0,.3);height:16px;margin:6px 0;position:relative;overflow:hidden;border-radius:8px}
+#levelFill{background:linear-gradient(90deg,#7dff8a,#3fa7dd);height:100%;transition:width .3s;box-shadow:0 0 15px rgba(125,255,138,.3)}
+#levelText{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:7px;color:#fff;text-shadow:1px 1px 0 #000}
+
+.title{color:#ffd24a;font-size:8px;text-align:center;margin:8px 0;text-shadow:1px 1px 0 #000,0 0 10px rgba(255,210,74,.3)}
+
+.smallbtn{padding:4px 8px;font-size:7px}
+
+/* Floating XP text */
+.float-xp{position:fixed;z-index:100;pointer-events:none;font-size:14px;font-weight:bold;color:#7dff8a;text-shadow:0 0 10px #7dff8a;animation:floatUp 1.5s forwards}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-60px)}}
+
+/* Level-up flash */
+.flash-overlay{position:fixed;inset:0;z-index:99;background:rgba(255,255,255,0.8);pointer-events:none;animation:flashFade 0.8s forwards}
+@keyframes flashFade{0%{opacity:1}100%{opacity:0}}
+
+/* Confetti */
+.confetti{position:fixed;z-index:101;width:10px;height:10px;background:#ffd24a;animation:confettiFall 2s linear forwards}
+@keyframes confettiFall{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+
+/* Streak display */
+.streak-panel{display:flex;justify-content:space-around;margin:10px 0;padding:10px;background:rgba(0,0,0,0.4);border:2px solid #c8a44c;border-radius:6px}
+.streak-item{text-align:center}
+.streak-item .streak-num{font-size:24px;color:#ffd24a;text-shadow:0 0 10px rgba(255,210,74,0.7)}
+.streak-item .streak-label{font-size:7px;color:#9a8fc0}
+
+/* Pet heart animation */
+.float-heart{position:fixed;z-index:102;pointer-events:none;animation:heartUp 1.5s forwards}
+@keyframes heartUp{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-80px) scale(0.5)}}
+</style>
+</head>
+<body>
+<canvas id="terrain"></canvas>
+<div id="scan"></div>
+
+<header>
+  <div id="logoFrame"></div>
+  <div class="htitle"><b>RUBINUS</b><span>QUEST WHEEL SYSTEM</span></div>
+  <div class="chip" id="coinChip"></div>
+  <div class="chip" id="timerChip" style="display:none"></div>
+  <button class="hbtn on" id="btnSfx">SFX</button>
+  <button class="hbtn" id="btnMus">MUS</button>
+  <button class="hbtn" id="btnSet">SET</button>
+</header>
+
+<main>
+<section id="scr-wheels">
+  <div id="pendingBox"></div>
+  <div id="customQuestBox"></div>
+  <div class="panel"><div class="lights"></div><h2>⚔ YOUR WHEELS</h2><div id="wheelList"></div></div>
+  <div class="panel"><h2>☠ NEGATIVE ACTION</h2>
+    <button class="btn red big" id="btnPenalty">☠ I SINNED AGAINST MY GOALS</button>
+    <p class="sub" style="color:#9a8fc0;font-size:7px;text-align:center;margin-top:8px">SELF PENALTY: -<span id="penTxt">200</span> COINS • PRESS ONLY IF YOU TRULY BETRAYED YOUR QUEST</p>
+  </div>
+</section>
+
+<section id="scr-spin" style="display:none">
+  <div class="panel"><div class="lights"></div>
+    <h2 id="spinTitle">WHEEL</h2>
+    <div class="row" id="spinInfo" style="justify-content:center"></div>
+    <canvas id="wheelCanvas" width="180" height="180"></canvas>
+    <button class="btn big red" id="btnSpin">▶ SPIN</button>
+    <p class="sub" style="color:#9a8fc0;font-size:7px;text-align:center;margin-top:10px">ROLL → LEAVE APP → DO THE DEED → RETURN → CONFIRM<br>SECTOR SIZE = ODDS (SET WEIGHTS IN FORGE)</p>
+  </div>
+  <button class="btn" id="btnBack">◀ BACK</button>
+</section>
+
+<section id="scr-vault" style="display:none">
+  <div class="panel"><h2>◈ INVENTORY</h2><div id="invRows"></div></div>
+  <div class="panel"><h2>⚡ QUICK CLAIM</h2>
+    <div class="row"><button class="btn green" onclick="quickClaim('ruby')">+1 RUBY</button><button class="btn green" onclick="quickClaim('diamond')">+1 DIAMOND</button><button class="btn green" onclick="quickClaim('episode')">+1 EPISODE</button></div>
+    <p class="sub" style="color:#9a8fc0;font-size:7px;text-align:center;margin-top:8px">CLAIM GEMS FOR DESERVING ACTIONS WITHOUT SPINNING</p>
+  </div>
+  <div class="panel"><h2>➕ CUSTOM QUEST</h2>
+    <button class="btn blue big" id="btnAddCustomQuest">+ ADD CUSTOM QUEST</button>
+    <div id="customQuestList"></div>
+  </div>
+  <div class="panel"><div class="lights"></div><h2>⇄ GEM CONVERTER</h2>
+    <div class="row" id="convRuby"></div>
+    <div class="row" id="convDia"></div>
+    <p class="sub" style="color:#9a8fc0;font-size:7px">RATES SET IN [SET]. DEFAULT: RUBY=20c, DIAMOND=60c</p>
+  </div>
+  <div class="panel"><h2>✦ ADVENTURE LOG</h2><div id="logBox" style="font-size:7px;color:#9a8fc0"></div></div>
+</section>
+
+<section id="scr-time" style="display:none">
+  <div class="panel"><h2>⧗ FREE TIME BANK</h2>
+    <div class="row" style="justify-content:center"><span id="bankTxt" style="color:#7dff8a;font-size:14px;text-shadow:0 0 10px rgba(125,255,138,.5)"></span></div>
+    <div class="row">
+      <button class="btn green" onclick="startTimer(10)">10m</button>
+      <button class="btn green" onclick="startTimer(30)">30m</button>
+      <button class="btn green" onclick="startTimer(60)">60m</button>
+      <button class="btn green" onclick="customTimer()">CUSTOM</button>
+    </div>
+  </div>
+  <div class="panel" id="timerPanel" style="display:none"><div class="lights"></div><h2>⧗ ACTIVE FREE TIMER</h2>
+    <div class="row" style="justify-content:center"><span id="tDisp" style="color:#7ef0ff;font-size:20px;text-shadow:0 0 15px rgba(126,240,255,.5)"></span></div>
+    <div class="row">
+      <button class="btn blue" id="btnPause" onclick="togglePause()">⏸ PAUSE</button>
+      <button class="btn red" onclick="cancelTimer()">✖ ABANDON</button>
+    </div>
+  </div>
+  <!-- Action Timers Panel -->
+  <div class="panel" id="actionTimersPanel" style="display:none"><div class="lights"></div><h2>⏱ ACTION TIMERS</h2>
+    <div id="actionTimersList"></div>
+  </div>
+  <!-- Reward Timers Inactive -->
+  <div class="panel" id="rewardTimersInactivePanel" style="display:none"><h2>🎁 REWARD TIMERS (NOT STARTED)</h2>
+    <div id="rewardTimersInactiveList"></div>
+  </div>
+  <!-- Reward Timers Active -->
+  <div class="panel" id="rewardTimersActivePanel" style="display:none"><h2>⏳ ACTIVE REWARD TIMERS</h2>
+    <div id="rewardTimersActiveList"></div>
+  </div>
+</section>
+
+<section id="scr-forge" style="display:none">
+  <div class="panel"><h2>⚒ WHEEL FORGE</h2>
+    <div id="forgeList"></div>
+    <button class="btn blue big" onclick="addWheelModal()">+ FORGE NEW WHEEL</button>
+  </div>
+  <div class="panel"><h2>⚠ DANGER ZONE</h2>
+    <button class="btn red big" onclick="wipeSave()">☢ WIPE ALL PROGRESS</button>
+    <p class="sub" style="color:#9a8fc0;font-size:7px;text-align:center;margin-top:8px">RESETS EVERYTHING: GEMS, LEVEL, WHEELS, LOG</p>
+  </div>
+</section>
+</main>
+
+<button id="fab" onclick="addWheelModal()">+</button>
+<nav id="nav">
+  <button data-s="wheels" class="on"><span id="ni0"></span>WHEELS<span class="nbadge" id="pbadge" style="display:none"></span></button>
+  <button data-s="vault"><span id="ni1"></span>VAULT</button>
+  <button data-s="time"><span id="ni2"></span>TIME</button>
+  <button data-s="forge"><span id="ni3"></span>FORGE</button>
+</nav>
+
+<div id="mroot"><div id="mbox"></div></div>
+<div id="toast"></div>
+
+<script>
+/* ============ RUBINUS ENGINE v5.2 - DISTINCT PET SLIME EVOLUTIONS, PETTING, EASIER XP ============ */
+const LS='rubinus_save_v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const PAL=['#d94a3d','#f2b632','#3f9fd6','#58b368','#9a5fd0','#e07bc0','#e8873a','#4cc4a5'];
+
+const TITLES=[
+ {lvl:1,name:'WANDERER'},{lvl:5,name:'SEEKER'},{lvl:10,name:'ADEPT'},{lvl:15,name:'VANGUARD'},
+ {lvl:20,name:'CHAMPION'},{lvl:30,name:'HERO'},{lvl:40,name:'PARAGON'},{lvl:50,name:'LEGEND'},
+ {lvl:75,name:'MYTH'},{lvl:100,name:'ASCENDANT'},{lvl:150,name:'IMMORTAL'},{lvl:200,name:'GODSLAYER'}
+];
+
+/* ---------- PIXEL SPRITES ---------- */
+const PC={r:'#ff3b4d',R:'#b01030',w:'#ffb3c1',W:'#ffffff',b:'#3fc3ff',B:'#1877c2',c:'#c9f2ff',g:'#ffd24a',G:'#8a5a10',y:'#fff3b0',k:'#101018',s:'#9fb4c8',e:'#8a5a2b',p:'#9a5fd0',n:'#58b368',m:'#ff80d0',M:'#5c0a4a'};
+const SPR={
+ruby:['...rrrrr...','..rwrrrrr..','.rwrrrrrrr.','rrrrrrrrrrr','.rRrrrrrRr.','..rRrrrRr..','...rRrRr...','....rRr....','.....r.....'],
+diamond:['.bbbbbbbbb.','bcwbbbbbbb.','bbbbbbbbbbb','.bBbbbbbBb.','..bBbbbBb..','...bBbBb...','....bBb....','.....b.....'],
+coin:['..GGGG..','.GgyygG.','GgyyyygG','GgyGGygG','GggGGggG','GggggggG','.GgggGG.','..GGGG..'],
+hour:['GGGGGGGGG','.GsssssG.','..GsssG..','..GsgsG..','...GgG...','...GgG...','..GgggG..','..GgggG..','.GsggggG.','GGGGGGGGG'],
+wheel:['..kkkkk..','.krrkbbk.','krrrkbbbk','krrrkbbbk','kkkkGkkkk','kgggkpppk','kgggkpppk','.kggkppk.','..kkkkk..'],
+hammer:['.gggggg..','.gGGGGg..','.gggggg..','....ee...','....ee...','....ee...','....ee...','....ee...'],
+star:['...W...','...W...','..WWW..','WWWWWWW','..WWW..','...W...','...W...'],
+episode:['..mmmmmmmm..','mMmmmmmmmMm','mMmmmmmmmMm','mMmmggggmMm','mMmgGGGgmMm','mMmgGGGgmMm','mMmmggggmMm','mMmmmmmmmMm','mMmmmmmmmMm','..mmmmmmmm..'],
+link:['..kkk...','.krrk...','krrrk...','krrrkkk.','kkkkGrk.','.kgggrk.','.kgggrk.','..kkkk..'],
+heart:['..W.W..','.WWWWW.','WWWWWWW','.WWWWW.','..WWW..','...W...']
+};
+
+/* ---------- DISTINCT PET SLIME SPRITES (each body shape changes) ---------- */
+SPR['slime1'] = [  // GOO: tiny circle
+  '..kkk..',
+  '.knnnk.',
+  'knnWnnk',
+  'knnnnnk',
+  '.knnnk.',
+  '..kkk..'
+];
+SPR['slime2'] = [  // BLOB: wide with mouth and bumps
+  '...kkkk...',
+  '..kbbbbk..',
+  '.kbbbbbbk.',
+  'kbbbbbbbbk',
+  'kbWkbbkWbk',
+  'kbbbbbbbbk',
+  '.kbbbbbbk.',
+  '..kbbbbk..',
+  '...kkkk...'
+];
+SPR['slime3'] = [  // SLIME: tall with stubby arms
+  '..kkkk..',
+  '.kmmmmk.',
+  'kmmmmmmk',
+  'kmmmkkmmk',
+  'kmmWmmWmk',
+  'kmmmkkmmk',
+  'kmmmmmmk',
+  '.kmmmmk.',
+  '..kkkk..'
+];
+SPR['slime4'] = [  // ROYAL SLIME: crown + cape
+  '...gWg...',
+  '..gWWg..',
+  '...kkkk...',
+  '..kyyyk..',
+  '.kyyyyyyk.',
+  'kyyyyyyyyk',
+  'kyyWyyWyyk',
+  'kyyyyyyyyk',
+  '.kyyyyyyk.',
+  '..kyyyk..',
+  '...kkkk...'
+];
+SPR['slime5'] = [  // KING SLIME: bigger crown + scepter
+  '...WgW...',
+  '..WggW..',
+  '...kkkk...',
+  '..kgggk..',
+  '.kggggggk.',
+  'kggggggggk',
+  'kggWggWggk',
+  'kggggggggk',
+  'kggggggggk',
+  '.kggggggk.',
+  '..kgggk..',
+  '...kkkk...'
+];
+SPR['slime6'] = [  // EMPEROR SLIME: double crown + robe
+  '..gWg.gWg..',
+  '.gWWg.gWWg.',
+  '...kkkk...',
+  '..kppppk..',
+  '.kppppppk.',
+  'kppppppppk',
+  'kppWppWppk',
+  'kppppppppk',
+  'kppppppppk',
+  '.kppppppk.',
+  '..kppppk..',
+  '...kkkk...'
+];
+SPR['slime7'] = [  // COSMIC SLIME: antennae + stars
+  '..W..W..',
+  '...kkkk...',
+  '..kcccck..',
+  '.kcccccck.',
+  'kccccWcck',
+  'kcWcWcWck',
+  'kccccccck',
+  'kccccWcck',
+  '.kcccccck.',
+  '..kcccck..',
+  '...kkkk...'
+];
+SPR['slime8'] = [  // MYSTIC SLIME: floating orbs
+  'W..kkkk..W',
+  '..kssssk..',
+  '.kssssssk.',
+  'ksssWsssk',
+  'ksWssWssk',
+  'ksssssssk',
+  '.ksssssk.',
+  '..kssssk..',
+  'W..kkkk..W'
+];
+SPR['slime9'] = [  // DIVINE SLIME: wings + halo
+  '..g..g..',
+  '.gWg.gWg.',
+  '..kkkk..',
+  '.kWWWWk.',
+  'kWWWWWWk',
+  'kWWWkWWk',
+  'kWWWWWWk',
+  '.kWWWWk.',
+  '..kkkk..'
+];
+SPR['slime10'] = [ // GOD SLIME: ultimate
+  '...gWg...',
+  '..gWWg..',
+  'W..kkkk..W',
+  '..kWWWWk..',
+  '.kWWWWWWk.',
+  'kWWWWWWWWk',
+  'kWWWkWWWk',
+  'kWWWWWWWWk',
+  '.kWWWWWWk.',
+  '..kWWWWk..',
+  '...kkkk...'
+];
+
+const PET_STAGES = [
+ {level:1, name:'GOO', sprite:'slime1'},
+ {level:5, name:'BLOB', sprite:'slime2'},
+ {level:10, name:'SLIME', sprite:'slime3'},
+ {level:15, name:'ROYAL SLIME', sprite:'slime4'},
+ {level:20, name:'KING SLIME', sprite:'slime5'},
+ {level:30, name:'EMPEROR SLIME', sprite:'slime6'},
+ {level:40, name:'COSMIC SLIME', sprite:'slime7'},
+ {level:50, name:'MYSTIC SLIME', sprite:'slime8'},
+ {level:75, name:'DIVINE SLIME', sprite:'slime9'},
+ {level:100, name:'GOD SLIME', sprite:'slime10'}
+];
+
+function sprite(name,scale){const rows=SPR[name];if(!rows)return document.createElement('span');const cv=document.createElement('canvas');cv.className='spr';cv.width=rows[0].length;cv.height=rows.length;const x=cv.getContext('2d');rows.forEach((r,j)=>{[...r].forEach((ch,i)=>{if(PC[ch]){x.fillStyle=PC[ch];x.fillRect(i,j,1,1)}})});cv.style.width=cv.width*scale+'px';cv.style.height=cv.height*scale+'px';return cv}
+
+/* ---------- STATE ---------- */
+function defaults(){return{
+ coins:0,rubies:0,diamonds:0,items:[],customQuests:[],freeSpins:0,timeBank:0,
+ rubyValue:20,diamondValue:60,penalty:200,
+ sfx:true,music:false,seenIntro:false,
+ pending:[],log:[],timer:null,
+ actionTimers:[],            // active action timers (auto-started)
+ rewardTimersInactive:[],    // available reward timers not started
+ rewardTimersActive:[],      // running reward timers
+ xp:0,level:1, petStageSeen:1,
+ stats:{spins:0,done:0,declined:0,sins:0},
+ streak:{quest:0,bestQuest:0,lastQuestDate:null,gems:0,bestGems:0,lastGemDate:null,gemsToday:0,gemThreshold:3},
+ diamondResetDate:null,
+ wheels:[
+  {id:uid(),name:'RUBY COLLECTOR',type:'ruby',cost:0,spins:0,last:0,slices:[
+    {label:'ALPHABET',wt:1,consumed:false,sliceType:'action',rewardType:null,rewardValue:null,timerMinutes:null,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'CHESS PRACTICE',wt:1,consumed:false,sliceType:'action',rewardType:null,rewardValue:null,timerMinutes:null,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'MUSIC PRACTICE',wt:1,consumed:false,sliceType:'action',rewardType:null,rewardValue:null,timerMinutes:null,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'2 PAGES',wt:1,consumed:false,sliceType:'action',rewardType:'oneTime',rewardValue:'coins:10',timerMinutes:null,itemType:'coins',itemAmount:10,targetWheelId:null},
+    {label:'LEARN GRAMMAR',wt:1,consumed:false,sliceType:'action',rewardType:'timer',rewardValue:30,timerMinutes:30,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'RENSHUU',wt:1,consumed:false,sliceType:'action',rewardType:null,rewardValue:null,timerMinutes:null,itemType:null,itemAmount:0,targetWheelId:null}]},
+  {id:uid(),name:'DIAMOND COLLECTOR',type:'diamond',cost:0,spins:0,last:0,slices:[
+    {label:'30 MIN STUDY',wt:1,consumed:false,sliceType:'action',rewardType:null,rewardValue:null,timerMinutes:null,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'20 MIN PRACTICE',wt:1,consumed:false,sliceType:'action',rewardType:null,rewardValue:null,timerMinutes:null,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'ALPHABET',wt:1,consumed:false,sliceType:'action',rewardType:null,rewardValue:null,timerMinutes:null,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'3 PAGES',wt:1,consumed:false,sliceType:'action',rewardType:'oneTime',rewardValue:'spins:1',timerMinutes:null,itemType:'spins',itemAmount:1,targetWheelId:null},
+    {label:'10 MINUTES',wt:1,consumed:false,sliceType:'action',rewardType:'timer',rewardValue:60,timerMinutes:60,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'RENSHUU',wt:1,consumed:false,sliceType:'action',rewardType:null,rewardValue:null,timerMinutes:null,itemType:null,itemAmount:0,targetWheelId:null}]},
+  {id:uid(),name:'FREE TIME WHEEL',type:'time',cost:300,spins:0,last:0,slices:[
+    {label:'1 HOUR BONUS',kind:'time',amount:60,wt:1,consumed:false,sliceType:'reward',rewardType:'timer',rewardValue:60,timerMinutes:60,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'30 MINUTES',kind:'time',amount:30,wt:2,consumed:false,sliceType:'reward',rewardType:'timer',rewardValue:30,timerMinutes:30,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'20 MINUTES',kind:'time',amount:20,wt:3,consumed:false,sliceType:'reward',rewardType:'timer',rewardValue:20,timerMinutes:20,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'45 MINUTES',kind:'time',amount:45,wt:2,consumed:false,sliceType:'reward',rewardType:'timer',rewardValue:45,timerMinutes:45,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'10 MINUTES',kind:'time',amount:10,wt:3,consumed:false,sliceType:'reward',rewardType:'timer',rewardValue:10,timerMinutes:10,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'2 HOURS',kind:'time',amount:120,wt:1,consumed:false,sliceType:'reward',rewardType:'timer',rewardValue:120,timerMinutes:120,itemType:null,itemAmount:0,targetWheelId:null}]},
+  {id:uid(),name:'BONUS WHEEL',type:'bonus',cost:0,spins:0,last:0,slices:[
+    {label:'A TREAT',kind:'treat',amount:0,wt:2,consumed:false,sliceType:'reward',rewardType:'oneTime',rewardValue:'treat',timerMinutes:null,itemType:'treat',itemAmount:1,targetWheelId:null},
+    {label:'+50 COINS',kind:'coins',amount:50,wt:2,consumed:false,sliceType:'reward',rewardType:'oneTime',rewardValue:'50 coins',timerMinutes:null,itemType:'coins',itemAmount:50,targetWheelId:null},
+    {label:'+30 MIN FREE',kind:'time',amount:30,wt:2,consumed:false,sliceType:'reward',rewardType:'timer',rewardValue:30,timerMinutes:30,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'+1 FREE SPIN',kind:'spins',amount:1,wt:2,consumed:false,sliceType:'reward',rewardType:'oneTime',rewardValue:'1 free spin',timerMinutes:null,itemType:'spins',itemAmount:1,targetWheelId:null},
+    {label:'+2 FREE SPINS',kind:'spins',amount:2,wt:1,consumed:false,sliceType:'reward',rewardType:'oneTime',rewardValue:'2 free spins',timerMinutes:null,itemType:'spins',itemAmount:2,targetWheelId:null},
+    {label:'JACKPOT +150',kind:'coins',amount:150,wt:1,consumed:false,sliceType:'reward',rewardType:'oneTime',rewardValue:'150 coins',timerMinutes:null,itemType:'coins',itemAmount:150,targetWheelId:null}]},
+  {id:uid(),name:'TREASURE WHEEL',type:'none',cost:0,spins:0,last:0,slices:[
+    {label:'+50 COINS',kind:'coins',amount:50,wt:1,consumed:false,sliceType:'reward',rewardType:'oneTime',rewardValue:'50 coins',timerMinutes:null,itemType:'coins',itemAmount:50,targetWheelId:null},
+    {label:'FREE SPIN',kind:'spins',amount:1,wt:1,consumed:false,sliceType:'reward',rewardType:'oneTime',rewardValue:'1 free spin',timerMinutes:null,itemType:'spins',itemAmount:1,targetWheelId:null},
+    {label:'10 MIN FREE',kind:'time',amount:10,wt:1,consumed:false,sliceType:'reward',rewardType:'timer',rewardValue:10,timerMinutes:10,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'A TREAT',kind:'treat',amount:0,wt:1,consumed:false,sliceType:'reward',rewardType:'oneTime',rewardValue:'treat',timerMinutes:null,itemType:'treat',itemAmount:1,targetWheelId:null}]},
+  {id:uid(),name:'YES OR NO',type:'none',cost:0,spins:0,last:0,slices:[
+    {label:'YES',wt:1,consumed:false,sliceType:'action',rewardType:null,rewardValue:null,timerMinutes:null,itemType:null,itemAmount:0,targetWheelId:null},
+    {label:'NO',wt:1,consumed:false,sliceType:'action',rewardType:null,rewardValue:null,timerMinutes:null,itemType:null,itemAmount:0,targetWheelId:null}]}
+ ]}}
+let S;
+try{
+  const saved = JSON.parse(localStorage.getItem(LS)||'null');
+  S = Object.assign(defaults(), saved || {});
+  if(S.episodes && Array.isArray(S.episodes)){
+    S.items = S.items || [];
+    S.episodes.forEach(ep => {
+      S.items.push({id:uid(), name:ep.name || 'EPISODE', type:'episode', amount:1});
+    });
+    delete S.episodes;
+  }
+  S.items = S.items || [];
+  S.customQuests = S.customQuests || [];
+  S.actionTimers = S.actionTimers || [];
+  S.rewardTimersInactive = S.rewardTimersInactive || [];
+  S.rewardTimersActive = S.rewardTimersActive || [];
+}catch(e){
+  S = defaults();
+}
+if(!Array.isArray(S.wheels)) S.wheels = defaults().wheels;
+S.wheels.forEach(w=>{
+  if(!Array.isArray(w.slices)) w.slices = [];
+  w.slices.forEach(s=>{
+    if(s.wt==null)s.wt=1;
+    if(!s.sliceType)s.sliceType='action';
+    if(s.sliceType==='reward'&&!s.rewardType)s.rewardType='oneTime';
+    if(!s.itemType)s.itemType=null;
+    if(!s.itemAmount)s.itemAmount=0;
+    if(!s.targetWheelId)s.targetWheelId=null;
+    if(s.sliceType==='reward' && s.rewardType==='oneTime' && !s.itemType){
+      if(s.kind) {
+        if(s.kind==='coins') s.itemType='coins';
+        else if(s.kind==='spins') s.itemType='spins';
+        else if(s.kind==='treat') s.itemType='treat';
+      }
+      if(s.rewardValue === 'episode') s.itemType='episode';
+      if(s.itemType) s.itemAmount = s.amount || 1;
+    }
+    // For action slices, ensure timerMinutes is stored if rewardType is 'timer'
+    if(s.sliceType==='action' && s.rewardType==='timer' && s.timerMinutes==null && s.rewardValue){
+      s.timerMinutes = parseInt(s.rewardValue) || null;
+    }
+    // For reward slices with timer reward, ensure timerMinutes is set to avoid 0m timers
+    if(s.sliceType==='reward' && s.rewardType==='timer'){
+      if(!s.timerMinutes){
+        s.timerMinutes = parseInt(s.amount) || parseInt(s.rewardValue) || 0;
+      }
+    }
+    // For reward slices with freetime reward, ensure timerMinutes is set
+    if(s.sliceType==='reward' && s.rewardType==='freetime'){
+      if(!s.timerMinutes){
+        s.timerMinutes = parseInt(s.amount) || parseInt(s.rewardValue) || 0;
+      }
+    }
+  });
+});
+if(!S.items)S.items=[];
+if(!S.customQuests)S.customQuests=[];
+if(!S.streak) S.streak = {quest:0,bestQuest:0,lastQuestDate:null,gems:0,bestGems:0,lastGemDate:null,gemsToday:0,gemThreshold:3};
+if(!S.diamondResetDate) S.diamondResetDate = null;
+if(S.petStageSeen === undefined){
+  // Compute current stage index based on level and set it to avoid spamming past evolutions
+  let idx = 0;
+  for(let i=0; i<PET_STAGES.length; i++){
+    if(S.level >= PET_STAGES[i].level) idx = i;
+    else break;
+  }
+  S.petStageSeen = idx;
+}
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+function log(t){S.log.unshift('• '+t);if(S.log.length>10)S.log.pop()}
+function ago(ts){if(!ts)return'never';const d=Date.now()-ts;if(d<60000)return'now';if(d<3600000)return Math.floor(d/60000)+'m ago';if(d<86400000)return Math.floor(d/3600000)+'h ago';return Math.floor(d/86400000)+'d ago'}
+function getTitle(){let t='WANDERER';TITLES.forEach(ti=>{if(S.level>=ti.lvl)t=ti.name});return t}
+/* EASIER LEVELING: XP requirement per level is now linear (100 + 30*(level-1)) */
+function xpForLevel(l){return Math.floor(100 + (l-1) * 30);}
+function getCurrentPetStageIndex(){
+  let idx = 0;
+  for(let i=0; i<PET_STAGES.length; i++){
+    if(S.level >= PET_STAGES[i].level) idx = i;
+    else break;
+  }
+  return idx;
+}
+function checkPetEvolution(){
+  const idx = getCurrentPetStageIndex();
+  if(idx > S.petStageSeen){
+    S.petStageSeen = idx;
+    save();
+    const stage = PET_STAGES[idx];
+    const prevStage = PET_STAGES[idx-1] ? PET_STAGES[idx-1].name : '???';
+    resultModal(stage.sprite, '✨ EVOLUTION!', 'Your pet slime evolved from '+prevStage+' to '+stage.name+'!', 'AMAZING');
+    levelUpEffects(); // extra confetti
+    sfx.fanfare(); // extra fanfare
+  }
+}
+function addXP(amount){S.xp+=amount;let leveled=false;while(S.xp>=xpForLevel(S.level)){S.xp-=xpForLevel(S.level);S.level++;leveled=true;log('LEVEL UP! NOW LEVEL '+S.level+' - '+getTitle());}if(leveled){sfx.fanfare();levelUpEffects();checkPetEvolution();}save();renderAll();showXP(amount)}
+
+/* ---------- SOUND & NOTIFICATIONS ---------- */
+let AC=null;
+function ac(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function note(f,t,d,type,v){if(!S.sfx&&type!=='mus')return;const c=ac();if(!c)return;try{const o=c.createOscillator(),g=c.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function now(){const c=ac();return c?c.currentTime:0}
+const sfx={
+ click(){try{note(880,now(),.06,'square',.08)}catch(e){}},
+ tick(){try{note(1400,now(),.03,'square',.07)}catch(e){}},
+ spin(){try{for(let i=0;i<6;i++)note(300+i*120,now()+i*.05,.05,'square',.08)}catch(e){}},
+ coin(){try{note(988,now(),.08,'square',.12);note(1319,now()+.08,.25,'square',.12)}catch(e){}},
+ gem(){try{[660,880,1109,1319].forEach((f,i)=>note(f,now()+i*.07,.12,'triangle',.14))}catch(e){}},
+ win(){try{[523,659,784,1047].forEach((f,i)=>note(f,now()+i*.09,.15,'square',.12))}catch(e){}},
+ fanfare(){try{[392,523,659,784,1047,784,1047].forEach((f,i)=>note(f,now()+i*.1,.2,'square',.13))}catch(e){}},
+ buzz(){try{note(160,now(),.3,'sawtooth',.15);note(110,now()+.15,.4,'sawtooth',.15)}catch(e){}},
+ timeup(){try{[784,784,784,1047,659,1047].forEach((f,i)=>note(f,now()+i*.15,.25,'square',.14))}catch(e){}},
+ levelup(){try{[523,659,784,1047,1319].forEach((f,i)=>note(f,now()+i*.12,.2,'triangle',.18))}catch(e){}},
+ // Cute bloop sound inspired by SCP-999: soft sine with pitch wobble
+ heart(){try{
+   const c=ac(); if(!c) return;
+   const t=c.currentTime;
+   const o=c.createOscillator(), g=c.createGain();
+   o.type='sine';
+   o.frequency.setValueAtTime(400, t);
+   o.frequency.exponentialRampToValueAtTime(800, t + 0.08);
+   o.frequency.exponentialRampToValueAtTime(500, t + 0.2);
+   g.gain.setValueAtTime(0.2, t);
+   g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+   o.connect(g); g.connect(c.destination);
+   o.start(t); o.stop(t + 0.25);
+ }catch(e){}}
+};
+// Notify (attempt sound + browser notification)
+function notifyTimer(label, type){
+  sfx.timeup();
+  if("Notification" in window && Notification.permission === "granted"){
+    new Notification("RUBINUS TIMER", { body: `${type}: ${label} finished!` });
+  }
+  toast(`${type} TIMER ENDED: ${label}`);
+}
+// Request notification permission on first user interaction
+document.addEventListener('click', ()=>{
+  if("Notification" in window && Notification.permission === "default"){
+    Notification.requestPermission();
+  }
+}, { once: true });
+
+let musInt=null,mStep=0,mNext=0;
+const BASS=[45,0,45,0,48,0,45,0,52,0,50,0,48,0,43,0],LEAD=[69,0,0,72,0,0,76,0,81,0,76,0,72,0,73,0];
+function musTick(){const c=ac();if(!c)return;while(mNext<c.currentTime+.25){const b=BASS[mStep],l=LEAD[mStep];if(b)note(440*Math.pow(2,(b-69)/12),mNext,.18,'triangle',.05);if(l)note(440*Math.pow(2,(l-69)/12),mNext,.14,'square',.03);mStep=(mStep+1)%16;mNext+=.17}}
+function setMusic(on){S.music=on;save();if(on){ac();mNext=ac().currentTime;musInt=setInterval(musTick,90)}else{clearInterval(musInt);musInt=null}paintToggles()}
+function paintToggles(){$('btnSfx').className='hbtn'+(S.sfx?' on':'');$('btnMus').className='hbtn'+(S.music?' on':'')}
+
+/* ---------- ENHANCED TERRAIN BACKGROUND ---------- */
+(function(){
+ const cv=$('terrain'),x=cv.getContext('2d');
+ let W,H,stars=[],trees=[],mountains=[],clouds=[],birds=[];
+ function resize(){
+   W=cv.width=innerWidth;H=cv.height=innerHeight;
+   stars=[];for(let i=0;i<100;i++)stars.push({x:Math.random()*W,y:Math.random()*H*0.7,size:Math.random()<.3?2:1,twinkle:Math.random()*Math.PI*2});
+   mountains=[];for(let i=0;i<8;i++)mountains.push({x:Math.random()*W,y:H*0.5+Math.random()*H*0.3,w:100+Math.random()*150,h:80+Math.random()*100});
+   trees=[];for(let i=0;i<20;i++)trees.push({x:Math.random()*W,y:H*0.65+Math.random()*H*0.3,h:40+Math.random()*60});
+   clouds=[];for(let i=0;i<5;i++)clouds.push({x:Math.random()*W,y:Math.random()*H*0.3,w:60+Math.random()*80,h:20+Math.random()*30,speed:0.2+Math.random()*0.3});
+   birds=[];for(let i=0;i<3;i++)birds.push({x:Math.random()*W,y:Math.random()*H*0.3,speed:0.5+Math.random()*0.5,flap:Math.random()*Math.PI*2});
+ }
+ function drawScene(time){
+   const g=x.createLinearGradient(0,0,0,H);
+   g.addColorStop(0,'#0a0f1e');g.addColorStop(0.3,'#141a3d');g.addColorStop(0.5,'#2b1b4a');g.addColorStop(0.7,'#1a2a3a');g.addColorStop(1,'#0b0f2a');
+   x.fillStyle=g;x.fillRect(0,0,W,H);
+   stars.forEach(star=>{const alpha=0.3+Math.sin(time*0.001+star.twinkle)*0.3;x.fillStyle=`rgba(255,255,255,${alpha})`;x.fillRect(star.x,star.y,star.size,star.size);});
+   x.fillStyle='#f0e8d0';x.beginPath();x.arc(W*0.8,H*0.15,25,0,Math.PI*2);x.fill();
+   x.fillStyle='rgba(200,190,160,0.3)';x.beginPath();x.arc(W*0.8-5,H*0.15-3,22,0,Math.PI*2);x.fill();
+   mountains.forEach(m=>{x.fillStyle='#1a2a3a';x.beginPath();x.moveTo(m.x,m.y);x.lineTo(m.x+m.w/2,m.y-m.h);x.lineTo(m.x+m.w,m.y);x.closePath();x.fill();x.fillStyle='rgba(255,255,255,0.2)';x.beginPath();x.moveTo(m.x+m.w/2-15,m.y-m.h+20);x.lineTo(m.x+m.w/2,m.y-m.h);x.lineTo(m.x+m.w/2+15,m.y-m.h+20);x.closePath();x.fill();});
+   trees.forEach(tree=>{const sway=Math.sin(time*0.001+tree.x)*3;x.fillStyle='#2a1a0a';x.fillRect(tree.x-2,tree.y-tree.h*0.3,4,tree.h*0.3);x.fillStyle='#1a3a1a';x.beginPath();x.moveTo(tree.x+sway,tree.y-tree.h);x.lineTo(tree.x-20+sway,tree.y-tree.h*0.3);x.lineTo(tree.x+20+sway,tree.y-tree.h*0.3);x.closePath();x.fill();x.fillStyle='#2a4a2a';x.beginPath();x.moveTo(tree.x+sway,tree.y-tree.h*0.8);x.lineTo(tree.x-15+sway,tree.y-tree.h*0.2);x.lineTo(tree.x+15+sway,tree.y-tree.h*0.2);x.closePath();x.fill();});
+   x.fillStyle='rgba(20,30,40,0.3)';for(let i=0;i<30;i++){const gx=Math.random()*W;const gy=H*0.8+Math.random()*H*0.2;x.fillRect(gx,gy,2+Math.random()*4,2+Math.random()*4);}
+   clouds.forEach(cloud=>{cloud.x+=cloud.speed;if(cloud.x>W+cloud.w)cloud.x=-cloud.w;x.fillStyle='rgba(200,210,230,0.1)';x.beginPath();x.ellipse(cloud.x,cloud.y,cloud.w/2,cloud.h/2,0,0,Math.PI*2);x.fill();});
+   birds.forEach(bird=>{bird.x+=bird.speed;if(bird.x>W+20)bird.x=-20;bird.y+=Math.sin(time*0.002+bird.flap)*0.3;const wingY=Math.sin(time*0.01+bird.flap)*5;x.strokeStyle='rgba(100,110,130,0.6)';x.lineWidth=2;x.beginPath();x.moveTo(bird.x-5,bird.y-wingY);x.quadraticCurveTo(bird.x,bird.y,bird.x+5,bird.y-wingY);x.stroke();x.beginPath();x.moveTo(bird.x-5,bird.y+wingY);x.quadraticCurveTo(bird.x,bird.y,bird.x+5,bird.y+wingY);x.stroke();});
+   for(let i=0;i<10;i++){const fx=(Math.sin(time*0.001+i*2)*0.5+0.5)*W;const fy=(Math.cos(time*0.0015+i*3)*0.5+0.5)*H;const alpha=0.3+Math.sin(time*0.003+i)*0.3;x.fillStyle=`rgba(255,210,74,${alpha})`;x.fillRect(fx,fy,2,2);}
+   requestAnimationFrame(drawScene);
+ }
+ resize();window.addEventListener('resize',resize);requestAnimationFrame(drawScene);
+})();
+
+/* ---------- HEADER ---------- */
+function renderHeader(){
+ const cc=$('coinChip');cc.innerHTML='';cc.appendChild(sprite('coin',2));cc.appendChild(document.createTextNode(' '+S.coins));cc.className='chip'+(S.coins<0?' neg':'');
+ const t=$('timerChip');
+ if(S.timer){t.style.display='flex';let txt='⧗ ';if(S.timer.paused){txt+='⏸ '+fmtMs(S.timer.remaining)}else{txt+=fmtMs(S.timer.endAt-Date.now())}t.innerHTML=txt}else t.style.display='none';
+}
+function fmtMs(ms){if(ms<0)ms=0;const s=Math.floor(ms/1000);return Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+
+/* ---------- SCREENS ---------- */
+function show(scr){['wheels','spin','vault','time','forge'].forEach(s=>{$('scr-'+s).style.display=(s===scr)?'block':'none'});document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===scr));if(scr==='spin')drawWheel();renderAll()}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{sfx.click();show(b.dataset.s)});
+
+/* ---------- WHEELS + PENDING + CUSTOM QUESTS ---------- */
+function renderWheels(){
+ $('penTxt').textContent=S.penalty;
+ const pb=$('pendingBox');pb.innerHTML='';
+ S.pending.forEach(p=>{
+  const d=document.createElement('div');d.className='pend';
+  d.appendChild(sprite(p.type==='diamond'?'diamond':p.type==='episode'?'episode':'ruby',2));
+  const b=document.createElement('b');b.textContent='QUEST: '+p.label+(p.rewardValue>1?' (+'+p.rewardValue+')':'');
+  d.appendChild(b);
+  // deadline removed
+  const r=document.createElement('div');r.className='row';
+  const ok=document.createElement('button');ok.className='btn green';ok.textContent='DONE +'+(p.rewardValue||1)+' '+(p.type==='diamond'?'DIAMOND':p.type==='episode'?'EPISODE':'RUBY');ok.onclick=()=>completePending(p.id);
+  const no=document.createElement('button');no.className='btn';no.textContent='DECLINE';no.onclick=()=>declinePending(p.id);
+  r.appendChild(ok);r.appendChild(no);d.appendChild(r);pb.appendChild(d);
+ });
+ $('pbadge').style.display=S.pending.length?'block':'none';$('pbadge').textContent=S.pending.length;
+ const wl=$('wheelList');wl.innerHTML='';
+ S.wheels.forEach(w=>{
+  const d=document.createElement('div');d.className='wcard';
+  const ic=document.createElement('div');ic.appendChild(sprite(w.type==='diamond'?'diamond':w.type==='ruby'?'ruby':w.type==='time'?'hour':w.type==='bonus'?'star':w.type==='episode'?'episode':'wheel',3));
+  const wi=document.createElement('div');wi.className='wi';
+  const b=document.createElement('b');b.textContent=w.name;
+  const sm=document.createElement('small');
+  const avail=w.slices.filter(s=>!s.consumed).length;
+  sm.innerHTML='<span class="badge b-'+w.type+'">'+w.type.toUpperCase()+'</span> SPINS:'+w.spins+' • USED:'+ago(w.last)+'<br>SLICES:'+avail+'/'+w.slices.length+(w.cost?' • COST:'+w.cost+'c':'');
+  wi.appendChild(b);wi.appendChild(sm);
+  const go=document.createElement('button');go.className='btn red';go.textContent='SPIN';go.onclick=()=>openWheel(w.id);
+  d.appendChild(ic);d.appendChild(wi);d.appendChild(go);wl.appendChild(d);
+ });
+ const cqBox = $('customQuestBox');
+ cqBox.innerHTML = '';
+ if(S.customQuests.length){
+   const panel = document.createElement('div');
+   panel.className = 'panel';
+   panel.innerHTML = '<h2>➕ CUSTOM QUESTS</h2>';
+   S.customQuests.forEach(q => {
+     const d = document.createElement('div');
+     d.className = 'pend';
+     d.innerHTML = '<b>'+q.label+'</b><div class="row"><button class="btn green" onclick="completeCustomQuest(\''+q.id+'\')">DONE +'+q.rewardValue+' '+(q.rewardType==='diamond'?'DIAMOND':'RUBY')+'</button><button class="btn" onclick="declineCustomQuest(\''+q.id+'\')">DECLINE</button></div>';
+     panel.appendChild(d);
+   });
+   cqBox.appendChild(panel);
+ }
+}
+function completePending(id){
+ const i=S.pending.findIndex(p=>p.id===id);if(i<0)return;const p=S.pending[i];
+ if(p.type==='diamond')S.diamonds+=(p.rewardValue||1);
+ else if(p.type==='episode'){S.items.push({id:uid(),name:p.label,type:'episode',amount:1});}
+ else S.rubies+=(p.rewardValue||1);
+ // Grant one-time reward if attached
+ if(p.oneTimeReward){
+   const r=p.oneTimeReward;
+   S.items.push({id:uid(),name:r.itemType==='coins'?'+'+r.itemAmount+' COINS':r.itemType==='spins'?'+'+r.itemAmount+' FREE SPIN':r.itemType==='treat'?'A TREAT':'REWARD',type:r.itemType,amount:r.itemAmount});
+   sfx.gem();
+   log('BONUS REWARD: +'+r.itemAmount+' '+r.itemType.toUpperCase());
+ }
+ S.stats.done++;addXP(10);S.pending.splice(i,1);sfx.gem();
+ updateStreaks('gem',(p.type==='diamond'||p.type==='ruby'));updateStreaks('quest');
+ log('COMPLETED "'+p.label+'" +'+(p.rewardValue||1)+' '+(p.type==='diamond'?'DIAMOND':p.type==='episode'?'EPISODE':'RUBY'));
+ save();renderAll();
+}
+function declinePending(id){
+ const i=S.pending.findIndex(p=>p.id===id);if(i<0)return;const p=S.pending[i];
+ S.stats.declined++;S.pending.splice(i,1);sfx.click();log('DECLINED "'+p.label+'" (no penalty)');save();renderAll();toast('QUEST DISCARDED');
+}
+// Removed autoDeclineExpired (deadlines are gone)
+
+/* ---------- CUSTOM QUESTS ---------- */
+function addCustomQuestModal(){
+ sfx.click();
+ const m=$('mbox');
+ m.innerHTML = '<h3>➕ CUSTOM QUEST</h3>'+
+   '<p class="sub">QUEST TEXT</p><input id="cqLabel" placeholder="WHAT MUST BE DONE?" maxlength="40">'+
+   '<p class="sub" style="margin-top:8px">REWARD TYPE</p><select id="cqType"><option value="ruby">RUBY</option><option value="diamond">DIAMOND</option></select>'+
+   '<p class="sub" style="margin-top:8px">REWARD AMOUNT</p><input id="cqAmount" type="number" min="1" value="1">'+
+   '<div class="row" style="margin-top:14px"><button class="btn green" id="cqOK">CREATE QUEST</button><button class="btn" id="cqX">CANCEL</button></div>';
+ $('mroot').style.display='flex';
+ $('cqOK').onclick=()=>{
+   const label = $('cqLabel').value.trim();
+   if(!label) return toast('ENTER A QUEST TEXT');
+   const rewardType = $('cqType').value;
+   const rewardValue = parseInt($('cqAmount').value) || 1;
+   S.customQuests.push({id:uid(), label, rewardType, rewardValue, createdAt:Date.now()});
+   sfx.win();log('CUSTOM QUEST CREATED: '+label);save();closeModal();renderAll();toast('QUEST CREATED! DO IT NOW!');
+ };
+ $('cqX').onclick=closeModal;
+}
+function completeCustomQuest(id){
+ const i = S.customQuests.findIndex(q => q.id===id);if(i<0) return;
+ const q = S.customQuests[i];
+ if(q.rewardType==='diamond') S.diamonds += q.rewardValue; else S.rubies += q.rewardValue;
+ S.stats.done++;addXP(10*q.rewardValue);S.customQuests.splice(i,1);sfx.gem();
+ updateStreaks('gem', true);updateStreaks('quest');
+ log('COMPLETED CUSTOM QUEST "'+q.label+'" +'+q.rewardValue+' '+(q.rewardType==='diamond'?'DIAMOND':'RUBY'));
+ save();renderAll();toast('QUEST COMPLETED!');
+}
+function declineCustomQuest(id){
+ const i = S.customQuests.findIndex(q => q.id===id);if(i<0) return;
+ S.customQuests.splice(i,1);S.stats.declined++;sfx.click();
+ log('DECLINED CUSTOM QUEST "'+S.customQuests[i]?.label+'"');save();renderAll();toast('QUEST DECLINED');
+}
+$('btnAddCustomQuest').onclick = addCustomQuestModal;
+
+/* ---------- SELF PENALTY ---------- */
+$('btnPenalty').onclick=()=>{sfx.click();const m=$('mbox');
+ m.innerHTML='<h3>☠ NEGATIVE ACTION</h3><p style="font-size:8px;text-align:center">YOU BETRAYED YOUR GOALS.<br>ACCEPT THE PUNISHMENT:<br><b style="color:#ff5b5b">-'+S.penalty+' COINS</b></p><div class="row" style="margin-top:14px"><button class="btn red" id="pY">PUNISH ME</button><button class="btn green" id="pN">I AM CLEAN</button></div>';
+ $('mroot').style.display='flex';
+ $('pY').onclick=()=>{S.coins-=S.penalty;S.stats.sins++;sfx.buzz();log('NEGATIVE ACTION -'+S.penalty+' COINS');save();closeModal();renderAll();toast('☠ -'+S.penalty+' COINS')};
+ $('pN').onclick=()=>{sfx.click();closeModal()}};
+
+/* ---------- QUICK CLAIM ---------- */
+function quickClaim(type){
+ if(type==='ruby'){S.rubies++;addXP(10);sfx.gem();log('QUICK CLAIMED +1 RUBY');updateStreaks('gem', true);}
+ else if(type==='diamond'){S.diamonds++;addXP(20);sfx.gem();log('QUICK CLAIMED +1 DIAMOND');updateStreaks('gem', true);}
+ else if(type==='episode'){S.items.push({id:uid(),name:'EPISODE',type:'episode',amount:1});addXP(5);sfx.win();log('QUICK CLAIMED +1 EPISODE (inventory)');}
+ save();renderAll();toast('+'+1+' '+type.toUpperCase())}
+
+/* ---------- STREAK SYSTEM ---------- */
+function todayStr(){return new Date().toISOString().slice(0,10)}
+function updateStreaks(type, gemEarned=false){
+ const today = todayStr();
+ if(type==='quest'){
+   if(S.streak.lastQuestDate !== today){
+     if(S.streak.lastQuestDate && isYesterday(S.streak.lastQuestDate)) S.streak.quest += 1;
+     else S.streak.quest = 1;
+     S.streak.lastQuestDate = today;
+   }
+   if(S.streak.quest > S.streak.bestQuest) S.streak.bestQuest = S.streak.quest;
+ } else if(type==='gem' && gemEarned){
+   if(S.streak.lastGemDate !== today){
+     S.streak.gemsToday = 0;
+     S.streak.lastGemDate = today;
+   }
+   S.streak.gemsToday++;
+   if(S.streak.gemsToday >= (S.streak.gemThreshold || 3)){
+     if(S.streak.lastGemDate !== today || S.streak.gemsToday === (S.streak.gemThreshold || 3)) {
+       S.streak.gems = (S.streak.lastGemDate === today && S.streak.gemsToday === (S.streak.gemThreshold || 3)) ? (S.streak.gems || 0) + 1 : 1;
+       if(S.streak.gems > S.streak.bestGems) S.streak.bestGems = S.streak.gems;
+     }
+   }
+ }
+ save();
+}
+function isYesterday(dateStr){const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1); return yesterday.toISOString().slice(0,10) === dateStr;}
+
+/* ---------- DIAMOND WHEEL DAILY RESET ---------- */
+function resetDiamondWheelsIfNeeded(){
+ const today = todayStr();
+ if(S.diamondResetDate !== today){
+   S.wheels.forEach(w => {
+     if(w.type === 'diamond'){
+       w.slices.forEach(s => s.consumed = false);
+     }
+   });
+   S.diamondResetDate = today;
+   save();
+ }
+}
+
+/* ---------- WEIGHTED WHEEL MATH ---------- */
+let curId=null,angle=0,spinning=false;
+const curWheel=()=>S.wheels.find(w=>w.id===curId);
+function arcs(w){const n=w.slices.length;
+ let ws=w.slices.map(s=>{const v=+s.wt;return isFinite(v)&&v>0?v:(s.wt==null?1:0)});
+ let tot=ws.reduce((a,b)=>a+b,0);if(tot<=0){ws=ws.map(()=>1);tot=n}
+ const k=Math.PI*2/tot;let acc=angle;
+ return w.slices.map((s,i)=>{const o={start:acc,frac:ws[i]*k};acc+=o.frac;return o})}
+function ptrIdx(){const w=curWheel();if(!w)return 0;const A=arcs(w);let a=(-Math.PI/2-angle)%(Math.PI*2);if(a<0)a+=Math.PI*2;let acc=0;for(let i=0;i<A.length;i++){if(a<acc+A[i].frac)return i;acc+=A[i].frac}return A.length-1}
+function openWheel(id){curId=id;show('spin');const w=curWheel();if(w)$('spinTitle').textContent='☸ '+w.name;openWheelInfo()}
+function openWheelInfo(){const w=curWheel();if(!w)return;$('spinInfo').innerHTML='<span class="chip">COST: '+(w.cost?w.cost+'c':'FREE')+'</span><span class="chip">FREE SPINS: '+S.freeSpins+'</span>'}
+function drawWheel(){
+ const w=curWheel();if(!w)return;const cv=$('wheelCanvas'),x=cv.getContext('2d'),Sz=cv.width,c=Sz/2,R=c-3,n=w.slices.length;if(!n)return;
+ x.clearRect(0,0,Sz,Sz);const A=arcs(w);
+ for(let i=0;i<n;i++){const s=w.slices[i],o=A[i];
+  if(o.frac<=0.001)continue;
+  x.beginPath();x.moveTo(c,c);x.arc(c,c,R,o.start,o.start+o.frac);x.closePath();
+  x.fillStyle=s.consumed?'#26262e':PAL[i%PAL.length];x.fill();x.strokeStyle='#000';x.lineWidth=1.5;x.stroke();
+  if(o.frac>0.14){x.save();x.translate(c,c);x.rotate(o.start+o.frac/2);x.font='6px "Press Start 2P", monospace';x.textAlign='right';x.textBaseline='middle';
+   let lab=s.label.length>13?s.label.slice(0,12)+'..':s.label;
+   x.fillStyle=s.consumed?'#555':'#fff';x.fillText(lab,R-5,0);
+   if(s.consumed){const tw=x.measureText(lab).width;x.strokeStyle='#d94a3d';x.beginPath();x.moveTo(R-5-tw,0);x.lineTo(R-5,0);x.stroke()}
+   x.restore()}
+ }
+ x.fillStyle='#ffd24a';x.beginPath();x.arc(c,c,8,0,7);x.fill();x.strokeStyle='#000';x.stroke();
+ x.fillStyle='#000';x.beginPath();x.arc(c,c,3,0,7);x.fill();
+ x.beginPath();x.moveTo(c-7,0);x.lineTo(c+7,0);x.lineTo(c,14);x.closePath();x.fillStyle='#ffd24a';x.fill();x.strokeStyle='#000';x.stroke();
+}
+
+/* Helper: start a spin on a wheel, optionally auto (for redirects) */
+function initiateSpin(wheelId, isAuto = false) {
+    if (spinning) return;
+    const w = S.wheels.find(x => x.id === wheelId);
+    if (!w) return;
+    curId = wheelId;
+    $('spinTitle').textContent = '☸ ' + w.name;
+    openWheelInfo();
+    drawWheel();
+    spinWheel(w, isAuto);
+}
+
+function spinWheel(w, isAuto) {
+    const A0 = arcs(w);
+    const pool = [];
+    let tot = 0;
+    w.slices.forEach((s, i) => {
+        if (!s.consumed && A0[i].frac > 0) {
+            pool.push({ i, f: A0[i].frac });
+            tot += A0[i].frac;
+        }
+    });
+    if (!pool.length || tot <= 0) {
+        sfx.buzz();
+        toast('ALL SLICES SEALED! RESET IN FORGE');
+        return;
+    }
+
+    // Only deduct cost/free spin if not auto
+    if (!isAuto) {
+        if (S.freeSpins > 0) {
+            S.freeSpins--;
+            log('Used a FREE SPIN on ' + w.name);
+        } else if (w.cost > 0) {
+            if (S.coins < w.cost) {
+                sfx.buzz();
+                toast('NEED ' + w.cost + ' COINS!');
+                return;
+            }
+            S.coins -= w.cost;
+            log('Paid ' + w.cost + 'c to spin ' + w.name);
+        }
+    } else {
+        log('Auto-spun (redirect) ' + w.name);
+    }
+
+    w.spins++;
+    w.last = Date.now();
+    S.stats.spins++;
+    spinning = true;
+    save();
+    renderHeader();
+    openWheelInfo();
+    try { sfx.spin(); } catch (e) {}
+
+    let r = Math.random() * tot;
+    let t = pool[pool.length - 1].i;
+    for (const p of pool) {
+        if (r < p.f) { t = p.i; break; }
+        r -= p.f;
+    }
+
+    const A = arcs(w);
+    const o = A[t];
+    const cumC = (o.start - angle) + o.frac / 2;
+    const jit = (Math.random() * .7 - .35) * o.frac;
+    const target = -Math.PI / 2 - cumC + jit;
+    let delta = (target - angle) % (Math.PI * 2);
+    if (delta < 0) delta += Math.PI * 2;
+    delta += (6 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+
+    const start = angle;
+    const dur = 4200 + Math.random() * 900;
+    const t0 = performance.now();
+    let lastP = -1;
+
+    (function frame(nw) {
+        let k = (nw - t0) / dur;
+        if (k > 1) k = 1;
+        const e = 1 - Math.pow(1 - k, 3);
+        angle = start + delta * e;
+        drawWheel();
+        const pi = ptrIdx();
+        if (pi !== lastP) { lastP = pi; sfx.tick(); }
+        if (k < 1) {
+            requestAnimationFrame(frame);
+        } else {
+            spinning = false;
+            land(w, w.slices[t]);
+        }
+    })(t0);
+}
+
+$('btnSpin').onclick = function() {
+    if (spinning) return;
+    initiateSpin(curId, false);
+};
+$('btnBack').onclick=()=>{sfx.click();show('wheels')};
+
+/* ---------- LANDING ---------- */
+function land(w,s){
+ // Handle reward slice types
+ if(s.sliceType === 'reward'){
+   if(s.rewardType === 'timer'){
+     // Add a reward timer to inactive list (not started)
+     const mins = s.timerMinutes || s.amount || 0;
+     if (mins > 0) {
+       S.rewardTimersInactive.push({id:uid(), label:s.label, minutes:mins});
+       sfx.fanfare();
+       log('Reward timer added: '+s.label+' ('+mins+' min)');
+       save();renderAll();
+       resultModal('hour','REWARD TIMER','Timer for '+mins+' minutes added.<br>Go to TIME to start it.','OK');
+     } else {
+       sfx.buzz();
+       resultModal('hour','ERROR','Reward timer has 0 minutes!<br>Check wheel settings.','OK');
+     }
+     return;
+   } else if(s.rewardType === 'oneTime'){
+     let itemType = s.itemType;
+     let itemAmount = s.itemAmount || 1;
+     if(!itemType){
+       if(s.kind==='coins'){itemType='coins';itemAmount=s.amount||0;}
+       else if(s.kind==='spins'){itemType='spins';itemAmount=s.amount||0;}
+       else if(s.kind==='treat'){itemType='treat';itemAmount=1;}
+       else if(s.rewardValue==='episode'){itemType='episode';itemAmount=1;}
+       else {itemType='treat';itemAmount=1;}
+     }
+     const itemName = s.label || (itemType==='coins'? itemAmount+' COINS' : itemType==='spins'? itemAmount+' FREE SPIN(S)' : itemType==='episode'? 'EPISODE' : 'TREAT');
+     S.items.push({id:uid(), name:itemName, type:itemType, amount:itemAmount});
+     sfx.gem();
+     save();renderAll();
+     resultModal(itemType==='coins'?'coin':itemType==='spins'?'star':itemType==='episode'?'episode':'star','ITEM ADDED TO INVENTORY',itemName+'<br>GO TO VAULT TO USE IT.','OK');
+     return;
+   } else if(s.rewardType === 'freetime'){
+     const mins = s.timerMinutes || s.amount || 0;
+     if (mins > 0) {
+       S.timeBank += mins;
+       sfx.fanfare();
+       log('Free time added: +'+mins+' min to bank');
+       save();renderAll();
+       resultModal('hour','FREE TIME ADDED','+'+mins+' minutes added to your Free Time Bank!<br>You can use it in the TIME tab.','NICE');
+     } else {
+       sfx.buzz();
+       resultModal('hour','ERROR','Freetime reward has 0 minutes!<br>Check wheel settings.','OK');
+     }
+     return;
+   }
+ }
+ // Handle action slices
+ if(s.sliceType === 'action'){
+   const isGemWheel = (w.type==='ruby'||w.type==='diamond'||w.type==='episode');
+   if(isGemWheel && w.type==='diamond') s.consumed = true;
+   const pendingObj = {
+     id:uid(),
+     label:s.label,
+     type:isGemWheel ? w.type : 'none',
+     rewardValue:1,
+     at:Date.now(),
+     oneTimeReward:null
+   };
+   // If action has oneTime reward, attach to pending
+   if(s.rewardType === 'oneTime' && s.itemType){
+     pendingObj.oneTimeReward = {itemType:s.itemType, itemAmount:s.itemAmount};
+   }
+   // If action has timer reward, start a separate action timer (not deadline)
+   let timerStarted = false;
+   if(s.rewardType === 'timer' && s.timerMinutes){
+     S.actionTimers.push({id:uid(), label:s.label, endAt:Date.now()+s.timerMinutes*60000, total:s.timerMinutes*60000, paused:false});
+     timerStarted = true;
+     log('Action timer started: '+s.label+' ('+s.timerMinutes+' min)');
+   }
+   S.pending.push(pendingObj);
+   sfx.win();
+   save();
+   renderAll();
+   // Build result message
+   let msg = '"'+s.label+'"';
+   if(w.type==='diamond') msg += '<br><span class="sub">ONE-WAY SLICE SEALED!</span>';
+   if(timerStarted) msg += '<br><br>⏱ ACTION TIMER STARTED: '+s.timerMinutes+' MINUTES';
+   if(pendingObj.oneTimeReward) msg += '<br><br>🎁 BONUS ON COMPLETION: +'+pendingObj.oneTimeReward.itemAmount+' '+pendingObj.oneTimeReward.itemType.toUpperCase();
+   msg += '<br><br>LEAVE THE APP. DO THE DEED.<br>RETURN TO CONFIRM... OR DECLINE TO DISCARD.';
+   resultModal(isGemWheel?(w.type==='diamond'?'diamond':w.type==='episode'?'episode':'ruby'):'star','QUEST ROLLED!',msg,'ON MY WAY');
+   return;
+ }
+ // Handle redirect slices
+ if(s.sliceType === 'wheel_redirect' && s.targetWheelId){
+   const targetWheel = S.wheels.find(x => x.id === s.targetWheelId);
+   if(targetWheel){
+     toast('REDIRECTING...');
+     // Small delay to let the user see the result, then auto spin
+     setTimeout(() => {
+       initiateSpin(targetWheel.id, true);
+     }, 500);
+     return;
+   } else {
+     sfx.buzz();
+     resultModal('star','ERROR','Redirect target wheel not found!','OK');
+     return;
+   }
+ }
+ // Other types (bonus fallback)
+ if(w.type==='bonus'){
+   const k=s.kind||'treat',a=s.amount||0;
+   if(k==='coins'){S.items.push({id:uid(),name:'+'+a+' COINS',type:'coins',amount:a});sfx.coin();resultModal('coin','BONUS!','+'+a+' COINS ADDED TO INVENTORY','NICE')}
+   else if(k==='time'){S.rewardTimersInactive.push({id:uid(),label:s.label,minutes:a});sfx.fanfare();resultModal('hour','BONUS!','+'+a+' MIN TIMER ADDED TO REWARD TIMERS','NICE')}
+   else if(k==='spins'){S.items.push({id:uid(),name:'+'+a+' FREE SPIN(S)',type:'spins',amount:a});sfx.win();resultModal('star','BONUS!','+'+a+' FREE SPIN(S) ADDED TO INVENTORY','SPIN MORE')}
+   else{S.items.push({id:uid(),name:'A TREAT',type:'treat',amount:1});sfx.gem();resultModal('star','BONUS!','★ A TREAT ★<br>ADDED TO INVENTORY. USE IT WHEN YOU WANT.','YAY')}
+   save();renderAll();
+   return;
+ }
+ if(w.type==='time'){
+   // Time wheel now gives reward timer + 1 hour free time bank bonus
+   S.rewardTimersInactive.push({id:uid(),label:s.label,minutes:s.amount||0});
+   S.timeBank += 60; // additional 1 hour free time
+   log('Time wheel bonus: +60 min free time bank');
+   sfx.fanfare();save();renderAll();
+   resultModal('hour','FREE TIME WON!','Timer for '+(s.amount||0)+' minutes added to REWARD TIMERS.<br>+60 MIN FREE TIME added to your bank.<br>Go to TIME to start it.','SWEET');
+   return;
+ }
+ // Fallback
+ sfx.win();
+ resultModal('star','THE WHEEL SPEAKS',s.label,'OK');
+}
+
+/* ---------- RESULT MODAL ---------- */
+function resultModal(spr,title,body,btn){
+ const m=$('mbox');m.innerHTML='';
+ const h=document.createElement('h3');h.textContent=title;m.appendChild(h);
+ const c=document.createElement('div');c.style.textAlign='center';c.style.margin='14px 0';c.appendChild(sprite(spr,5));m.appendChild(c);
+ const p=document.createElement('p');p.innerHTML=body;p.style.textAlign='center';p.style.fontSize='8px';m.appendChild(p);
+ const b=document.createElement('button');b.className='btn big green';b.textContent=btn;b.onclick=()=>{sfx.click();closeModal()};m.appendChild(b);
+ $('mroot').style.display='flex';
+}
+function closeModal(){$('mroot').style.display='none'}
+function toast(t){const d=$('toast');d.textContent=t;d.style.display='block';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',2200)}
+
+/* ---------- PETTING & HEART ANIMATION ---------- */
+function petSlime(){
+  sfx.heart();
+  const petPanel = document.querySelector('#invRows .panel');
+  if(!petPanel) return;
+  const rect = petPanel.getBoundingClientRect();
+  const x = rect.left + rect.width * 0.5;
+  const y = rect.top + rect.height * 0.3;
+  for(let i=0; i<3; i++){
+    setTimeout(()=>{
+      spawnHeart(x + (Math.random()*30-15), y);
+    }, i*150);
+  }
+}
+function spawnHeart(x, y){
+  const heart = document.createElement('div');
+  heart.className = 'float-heart';
+  heart.style.left = x + 'px';
+  heart.style.top = y + 'px';
+  const heartCanvas = sprite('heart', 3);
+  heart.appendChild(heartCanvas);
+  document.body.appendChild(heart);
+  setTimeout(()=>heart.remove(), 1500);
+}
+
+/* ---------- DOPAMINE EFFECTS ---------- */
+function showXP(amount){
+ const el=document.createElement('div');
+ el.className='float-xp';
+ el.textContent='+'+amount+' XP';
+ el.style.left=(Math.random()*60+20)+'%';
+ el.style.top=(Math.random()*20+30)+'%';
+ document.body.appendChild(el);
+ setTimeout(()=>el.remove(),1500);
+}
+function levelUpEffects(){
+ const flash=document.createElement('div');
+ flash.className='flash-overlay';
+ document.body.appendChild(flash);
+ setTimeout(()=>flash.remove(),800);
+ for(let i=0;i<30;i++){
+   const conf=document.createElement('div');
+   conf.className='confetti';
+   conf.style.left=Math.random()*100+'%';
+   conf.style.top='-10px';
+   conf.style.backgroundColor=PAL[Math.floor(Math.random()*PAL.length)];
+   conf.style.animationDuration=(1.5+Math.random()*1)+'s';
+   document.body.appendChild(conf);
+   setTimeout(()=>conf.remove(),3000);
+ }
+ sfx.levelup();
+}
+
+/* ---------- VAULT & INVENTORY ---------- */
+function renderVault(){
+ const iv=$('invRows');iv.innerHTML='';
+ const row=(spr,name,val)=>{const d=document.createElement('div');d.className='stat';const l=document.createElement('span');l.appendChild(sprite(spr,2));l.appendChild(document.createTextNode(' '+name));const b=document.createElement('b');b.textContent=val;d.appendChild(l);d.appendChild(b);iv.appendChild(d)};
+ row('coin','COINS',S.coins);
+ row('ruby','RUBIES',S.rubies);
+ row('diamond','DIAMONDS',S.diamonds);
+ row('star','FREE SPINS',S.freeSpins);
+ row('hour','TIME BANK',S.timeBank+'m');
+ row('star','SINS PUNISHED',S.stats.sins||0);
+ const lv=document.createElement('div');lv.className='stat';lv.innerHTML='<span>LEVEL</span><b>'+S.level+' - '+getTitle()+'</b>';iv.appendChild(lv);
+ const xpDiv=document.createElement('div');xpDiv.className='stat';xpDiv.innerHTML='<span>XP</span><b>'+S.xp+' / '+xpForLevel(S.level)+'</b>';iv.appendChild(xpDiv);
+ const bar=document.createElement('div');bar.id='levelBar';const fill=document.createElement('div');fill.id='levelFill';fill.style.width=(S.xp/xpForLevel(S.level)*100)+'%';bar.appendChild(fill);iv.appendChild(bar);
+
+ // ---- PET PANEL ----
+ const petPanel = document.createElement('div');
+ petPanel.className='panel';
+ petPanel.innerHTML='<h2>🐾 PET SLIME</h2><p class="sub" style="text-align:center">(tap to pet)</p>';
+ const petInfo = document.createElement('div');
+ petInfo.style.textAlign='center';
+ petInfo.style.cursor='pointer';
+ // Attach click to the whole pet area
+ petInfo.onclick = () => petSlime();
+ const stageIdx = getCurrentPetStageIndex();
+ const stage = PET_STAGES[stageIdx];
+ const nextStage = PET_STAGES[stageIdx+1];
+ const petSprite = sprite(stage.sprite, 5);
+ petSprite.style.pointerEvents='none'; // prevents canvas from stealing click; parent handles it
+ petInfo.appendChild(petSprite);
+ const petName = document.createElement('div');
+ petName.style.fontSize='9px'; petName.style.color='#ffd24a'; petName.style.margin='6px 0';
+ petName.textContent = stage.name;
+ const petLevel = document.createElement('div');
+ petLevel.style.fontSize='7px'; petLevel.style.color='#9a8fc0';
+ petLevel.textContent = 'LEVEL: '+S.level;
+ const petNext = document.createElement('div');
+ petNext.style.fontSize='7px'; petNext.style.color='#9a8fc0';
+ if(nextStage){
+   petNext.textContent = 'NEXT EVOLUTION: LVL '+nextStage.level+' - '+nextStage.name;
+ } else {
+   petNext.textContent = 'MAX EVOLUTION REACHED!';
+ }
+ petInfo.appendChild(petName);
+ petInfo.appendChild(petLevel);
+ petInfo.appendChild(petNext);
+ petPanel.appendChild(petInfo);
+ iv.appendChild(petPanel);
+ // ---- END PET PANEL ----
+
+ const streakPanel=document.createElement('div');
+ streakPanel.className='streak-panel';
+ streakPanel.innerHTML = `
+   <div class="streak-item">
+     <div class="streak-num">🔥${S.streak.quest||0}</div>
+     <div class="streak-label">QUEST STREAK</div>
+     <div class="streak-label">BEST: ${S.streak.bestQuest||0}</div>
+   </div>
+   <div class="streak-item">
+     <div class="streak-num">💎${S.streak.gems||0}</div>
+     <div class="streak-label">GEM STREAK</div>
+     <div class="streak-label">BEST: ${S.streak.bestGems||0}</div>
+   </div>`;
+ iv.appendChild(streakPanel);
+ if(S.items.length>0){
+   const itemsTitle=document.createElement('div');itemsTitle.className='stat';itemsTitle.innerHTML='<b style="color:#ffd24a">INVENTORY ITEMS</b>';iv.appendChild(itemsTitle);
+   S.items.forEach((item, i)=>{
+     const d=document.createElement('div');
+     d.className='stat';
+     const l=document.createElement('span');
+     const sprIcon = item.type==='coins'?'coin':item.type==='spins'?'star':item.type==='episode'?'episode':'star';
+     l.appendChild(sprite(sprIcon,2));
+     l.appendChild(document.createTextNode(' '+item.name));
+     const b=document.createElement('button');
+     b.className='btn smallbtn';
+     b.textContent='USE';
+     b.onclick=()=>useItem(i);
+     d.appendChild(l);
+     d.appendChild(b);
+     iv.appendChild(d);
+   });
+ }
+ $('convRuby').innerHTML='';$('convDia').innerHTML='';
+ const mk=(el,spr,name,val,have,fn1,fnA)=>{el.appendChild(sprite(spr,2));const l=document.createElement('span');l.className='lbl';l.innerHTML=name+' = <b style="color:#ffd24a">'+val+'c</b> (have '+have+')';el.appendChild(l);
+  const b1=document.createElement('button');b1.className='btn';b1.textContent='x1';b1.onclick=fn1;
+  const b2=document.createElement('button');b2.className='btn';b2.textContent='ALL';b2.onclick=fnA;el.appendChild(b1);el.appendChild(b2)};
+ mk($('convRuby'),'ruby','RUBY',S.rubyValue,S.rubies,()=>convert('ruby',1),()=>convert('ruby',S.rubies));
+ mk($('convDia'),'diamond','DIAMOND',S.diamondValue,S.diamonds,()=>convert('diamond',1),()=>convert('diamond',S.diamonds));
+ const cqList = $('customQuestList');
+ cqList.innerHTML='';
+ if(S.customQuests.length){
+   S.customQuests.forEach(q=>{
+     const d=document.createElement('div');
+     d.className='stat';
+     d.innerHTML='<span>'+q.label+'</span><button class="btn smallbtn green" onclick="completeCustomQuest(\''+q.id+'\')">DONE +'+q.rewardValue+' '+(q.rewardType==='diamond'?'DIA':'RUB')+'</button><button class="btn smallbtn" onclick="declineCustomQuest(\''+q.id+'\')">DECLINE</button>';
+     cqList.appendChild(d);
+   });
+ }
+ $('logBox').innerHTML=S.log.length?S.log.join('<br>'):'(no deeds yet...)';
+}
+function useItem(index){
+ const item = S.items[index];
+ if(!item) return;
+ if(item.type==='coins'){
+   S.coins += item.amount;
+   sfx.coin();
+   log('USED ITEM: '+item.name+' → +'+item.amount+' COINS');
+ } else if(item.type==='spins'){
+   S.freeSpins += item.amount;
+   sfx.win();
+   log('USED ITEM: '+item.name+' → +'+item.amount+' FREE SPINS');
+ } else if(item.type==='episode'){
+   sfx.gem();
+   log('USED EPISODE: '+item.name);
+   toast('EPISODE USED!');
+ } else if(item.type==='treat'){
+   sfx.gem();
+   log('USED TREAT: '+item.name);
+   toast('TREAT ENJOYED!');
+ }
+ S.items.splice(index,1);
+ save();
+ renderAll();
+}
+function convert(kind,n){if(n<1)return toast('NOTHING TO CONVERT');
+ if(kind==='ruby'){S.rubies-=n;S.coins+=n*S.rubyValue;log('Converted '+n+' ruby → +'+(n*S.rubyValue)+'c')}
+ else{S.diamonds-=n;S.coins+=n*S.diamondValue;log('Converted '+n+' diamond → +'+(n*S.diamondValue)+'c')}
+ sfx.coin();save();renderAll()}
+
+/* ---------- TIME ---------- */
+function renderTime(){
+ $('bankTxt').textContent=S.timeBank+' MIN';
+ // Free timer
+ if(S.timer){$('timerPanel').style.display='block';$('tDisp').textContent=S.timer.paused?'⏸ PAUSED':fmtMs(S.timer.endAt-Date.now());$('btnPause').textContent=S.timer.paused?'▶ RESUME':'⏸ PAUSE'}
+ else $('timerPanel').style.display='none';
+ // Action timers
+ const atPanel=$('actionTimersPanel');
+ const atList=$('actionTimersList');
+ atList.innerHTML='';
+ if(S.actionTimers.length>0){
+   atPanel.style.display='block';
+   S.actionTimers.forEach(t=>{
+     const d=document.createElement('div');
+     d.className='stat';
+     d.innerHTML='<span>'+t.label+'</span><b>'+fmtMs(t.endAt-Date.now())+'</b>';
+     atList.appendChild(d);
+   });
+ } else {
+   atPanel.style.display='none';
+ }
+ // Inactive reward timers
+ const riPanel=$('rewardTimersInactivePanel');
+ const riList=$('rewardTimersInactiveList');
+ riList.innerHTML='';
+ if(S.rewardTimersInactive.length>0){
+   riPanel.style.display='block';
+   S.rewardTimersInactive.forEach(t=>{
+     const d=document.createElement('div');
+     d.className='stat';
+     d.innerHTML='<span>'+t.label+' ('+t.minutes+'m)</span>';
+     const startBtn=document.createElement('button');
+     startBtn.className='btn smallbtn green';
+     startBtn.textContent='START';
+     startBtn.onclick=()=>startRewardTimer(t.id);
+     const abandonBtn=document.createElement('button');
+     abandonBtn.className='btn smallbtn';
+     abandonBtn.textContent='ABANDON';
+     abandonBtn.onclick=()=>abandonRewardTimer(t.id,false);
+     d.appendChild(startBtn);
+     d.appendChild(abandonBtn);
+     riList.appendChild(d);
+   });
+ } else {
+   riPanel.style.display='none';
+ }
+ // Active reward timers
+ const raPanel=$('rewardTimersActivePanel');
+ const raList=$('rewardTimersActiveList');
+ raList.innerHTML='';
+ if(S.rewardTimersActive.length>0){
+   raPanel.style.display='block';
+   S.rewardTimersActive.forEach(t=>{
+     const d=document.createElement('div');
+     d.className='stat';
+     d.innerHTML='<span>'+t.label+'</span><b>'+fmtMs(t.endAt-Date.now())+'</b>';
+     const abandonBtn=document.createElement('button');
+     abandonBtn.className='btn smallbtn red';
+     abandonBtn.textContent='ABANDON';
+     abandonBtn.onclick=()=>abandonRewardTimer(t.id,true);
+     d.appendChild(abandonBtn);
+     raList.appendChild(d);
+   });
+ } else {
+   raPanel.style.display='none';
+ }
+}
+function startTimer(min){
+ if(S.timer)return toast('A TIMER ALREADY RUNS!');
+ if(S.timeBank<min)return(sfx.buzz(),toast('NOT ENOUGH FREE TIME IN BANK!'));
+ S.timeBank-=min;S.timer={endAt:Date.now()+min*60000,total:min*60000,paused:false};sfx.click();log('Started '+min+'m free time timer');save();renderAll()
+}
+function customTimer(){
+ // Use modal instead of prompt
+ const m=$('mbox');
+ m.innerHTML='<h3>CUSTOM FREE TIME TIMER</h3><p class="sub">MINUTES (Bank: '+S.timeBank+')</p><input id="ctMin" type="number" min="1" value="10"><div class="row" style="margin-top:14px"><button class="btn green" id="ctOK">START</button><button class="btn" id="ctX">CANCEL</button></div>';
+ $('mroot').style.display='flex';
+ $('ctOK').onclick=()=>{
+   const min=parseInt($('ctMin').value);
+   if(!min||min<1)return toast('ENTER A VALID NUMBER');
+   closeModal();
+   startTimer(min);
+ };
+ $('ctX').onclick=closeModal;
+}
+function togglePause(){if(!S.timer)return;if(S.timer.paused){S.timer.endAt=Date.now()+S.timer.remaining;S.timer.paused=false;sfx.click();log('Timer resumed')}else{S.timer.remaining=S.timer.endAt-Date.now();S.timer.paused=true;sfx.click();log('Timer paused')}save();renderAll()}
+function cancelTimer(){if(!S.timer)return;const rem=S.timer.paused?Math.ceil(S.timer.remaining/60000):Math.max(0,Math.ceil((S.timer.endAt-Date.now())/60000));S.timeBank+=rem;S.timer=null;sfx.buzz();log('Abandoned timer, refunded '+rem+'m');save();renderAll()}
+function startRewardTimer(id){
+ const idx = S.rewardTimersInactive.findIndex(t=>t.id===id);
+ if(idx<0)return;
+ const t = S.rewardTimersInactive[idx];
+ S.rewardTimersInactive.splice(idx,1);
+ S.rewardTimersActive.push({id:uid(), label:t.label, endAt:Date.now()+t.minutes*60000, total:t.minutes*60000, paused:false});
+ sfx.click();
+ log('Started reward timer: '+t.label+' ('+t.minutes+' min)');
+ save();renderAll();
+}
+function abandonRewardTimer(id, isActive){
+ if(isActive){
+   const idx = S.rewardTimersActive.findIndex(t=>t.id===id);
+   if(idx>=0){
+     const t = S.rewardTimersActive[idx];
+     S.rewardTimersActive.splice(idx,1);
+     sfx.buzz();
+     log('Abandoned active reward timer: '+t.label);
+   }
+ } else {
+   const idx = S.rewardTimersInactive.findIndex(t=>t.id===id);
+   if(idx>=0){
+     const t = S.rewardTimersInactive[idx];
+     S.rewardTimersInactive.splice(idx,1);
+     sfx.buzz();
+     log('Abandoned unused reward timer: '+t.label);
+   }
+ }
+ save();renderAll();
+}
+
+/* ---------- GLOBAL TICK ---------- */
+setInterval(()=>{
+ const now = Date.now();
+ // Free timer
+ if(S.timer&&!S.timer.paused){
+   const rem=S.timer.endAt-now;
+   if(rem<=0){
+     S.timer=null;
+     sfx.timeup();
+     notifyTimer('Free Time','FREE TIME');
+     save();
+     resultModal('hour',"TIME'S UP!",'YOUR FREE TIME IS OVER.<br>BACK TO THE WHEELS, HERO.','OK');
+     renderAll();
+   }
+ }
+ // Action timers
+ if(S.actionTimers.length){
+   let changed=false;
+   S.actionTimers = S.actionTimers.filter(t=>{
+     if(t.endAt <= now){
+       notifyTimer(t.label,'ACTION');
+       changed=true;
+       // Show modal instead of just toast
+       resultModal('star','ACTION TIMER FINISHED','Your action timer "'+t.label+'" has finished.<br>Great job!','DISMISS');
+       return false;
+     }
+     return true;
+   });
+   if(changed){save();renderAll();}
+ }
+ // Active reward timers
+ if(S.rewardTimersActive.length){
+   let changed=false;
+   S.rewardTimersActive = S.rewardTimersActive.filter(t=>{
+     if(t.endAt <= now){
+       notifyTimer(t.label,'REWARD');
+       changed=true;
+       resultModal('star','REWARD TIMER FINISHED','Your reward timer "'+t.label+'" has finished.','DISMISS');
+       return false;
+     }
+     return true;
+   });
+   if(changed){save();renderAll();}
+ }
+ renderHeader();
+ if($('scr-time').style.display!=='none') renderTime();
+},500);
+
+/* ---------- FORGE ---------- */
+function renderForge(){
+ const f=$('forgeList');f.innerHTML='';
+ S.wheels.forEach(w=>{
+  const d=document.createElement('div');d.className='wcard';
+  const wi=document.createElement('div');wi.className='wi';
+  const b=document.createElement('b');b.textContent=w.name;
+  const sm=document.createElement('small');sm.innerHTML='<span class="badge b-'+w.type+'">'+w.type.toUpperCase()+'</span> SLICES:'+w.slices.length+' • COST:'+(w.cost||0)+'c';
+  wi.appendChild(b);wi.appendChild(sm);
+  const e=document.createElement('button');e.className='btn blue';e.textContent='EDIT';e.onclick=()=>editWheelModal(w.id);
+  d.appendChild(wi);d.appendChild(e);f.appendChild(d);
+ });
+ const punPanel=document.createElement('div');
+ punPanel.className='panel';
+ punPanel.innerHTML='<h2>☠ PUNISHMENT SETTINGS</h2><p class="sub">SELF PENALTY AMOUNT (coins)</p><input id="punAmount" type="number" value="'+S.penalty+'" min="1"><button class="btn green" id="punSave" style="margin-top:8px">SAVE PUNISHMENT</button>';
+ f.appendChild(punPanel);
+ $('punSave').onclick=()=>{
+   const val = parseInt($('punAmount').value);
+   if(val && val>0){
+     S.penalty = val;
+     sfx.win();
+     log('PUNISHMENT SET TO '+val+' COINS');
+     save();
+     renderAll();
+     toast('PUNISHMENT UPDATED');
+   } else {
+     toast('ENTER A VALID NUMBER');
+   }
+ };
+}
+function addWheelModal(){
+ sfx.click();const m=$('mbox');m.innerHTML='<h3>⚒ FORGE NEW WHEEL</h3>'+
+ '<p class="sub">NAME</p><input id="fwN" placeholder="WHEEL NAME" maxlength="24">'+
+ '<p class="sub" style="margin-top:10px">TYPE</p><select id="fwT"><option value="ruby">RUBY (repeatable, +1 ruby)</option><option value="diamond">DIAMOND (one-way, +1 diamond)</option><option value="episode">EPISODE (reward, adds to inventory)</option><option value="time">TIME (win free-time mins)</option><option value="bonus">BONUS (coins/spins/time/treat)</option><option value="none">NONE (just decides)</option></select>'+
+ '<p class="sub" style="margin-top:10px">SPIN COST (coins)</p><input id="fwC" type="number" value="0">'+
+ '<div class="row" style="margin-top:14px"><button class="btn green" id="fwOK">FORGE!</button><button class="btn" id="fwX">CANCEL</button></div>';
+ $('mroot').style.display='flex';
+ $('fwOK').onclick=()=>{const n=$('fwN').value.trim()||'NEW WHEEL';S.wheels.push({id:uid(),name:n,type:$('fwT').value,cost:parseInt($('fwC').value)||0,spins:0,last:0,slices:[{label:'SLICE 1',wt:1,consumed:false,sliceType:'action',rewardType:null,rewardValue:null,timerMinutes:null,itemType:null,itemAmount:0,targetWheelId:null},{label:'SLICE 2',wt:1,consumed:false,sliceType:'action',rewardType:null,rewardValue:null,timerMinutes:null,itemType:null,itemAmount:0,targetWheelId:null}]});sfx.win();log('Forged wheel "'+n+'"');save();closeModal();renderAll()};
+ $('fwX').onclick=closeModal;
+}
+function editWheelModal(id){
+ const w=S.wheels.find(x=>x.id===id);if(!w)return;sfx.click();
+ const m=$('mbox');m.innerHTML='<h3>⚒ EDIT: '+w.name+'</h3>'+
+ '<p class="sub">NAME</p><input id="ewN" value="'+w.name.replace(/"/g,'&quot;')+'" maxlength="24">'+
+ '<p class="sub" style="margin-top:10px">SPIN COST</p><input id="ewC" type="number" value="'+(w.cost||0)+'">'+
+ '<p class="sub" style="margin-top:10px">SLICES — WT = ODDS WEIGHT (0 = NEVER) • % LIVE<br>TYPE: ACTION, REWARD, REDIRECT (to another wheel)<br>ACTION slices can also have a REWARD (one‑time or timer).</p><div id="ewS"></div>'+
+ '<button class="btn blue" id="ewAdd">+ ADD SLICE</button>'+
+ (w.type==='diamond'?'<button class="btn" id="ewReset" style="margin-left:6px">UNSEAL ALL</button>':'')+
+ '<div class="row" style="margin-top:14px"><button class="btn green" id="ewOK">SAVE</button><button class="btn red" id="ewDel">DELETE</button><button class="btn" id="ewX">CANCEL</button></div>';
+ $('mroot').style.display='flex';
+ const box=$('ewS');
+ function updPct(){const rows=[...box.children];const ws=rows.map(r=>{const v=parseFloat(r.querySelector('.swt').value);return isFinite(v)&&v>0?v:0});const tot=ws.reduce((a,b)=>a+b,0);rows.forEach((r,i)=>{r.querySelector('.spc').textContent=tot>0?Math.round(ws[i]/tot*100)+'%':'--'})}
+ function updateRowVisibility(row){
+   const stype=row.querySelector('.stype').value;
+   const rewardDiv=row.querySelector('.rewardDiv');
+   const oneTimeDiv=row.querySelector('.oneTimeDiv');
+   const timerDiv=row.querySelector('.timerDiv');
+   const redirectDiv=row.querySelector('.redirectDiv');
+   const freetimeDiv=row.querySelector('.freetimeDiv');
+   rewardDiv.style.display = (stype==='reward' || stype==='action')?'block':'none';
+   if(stype==='reward' || stype==='action'){
+     const rtype=row.querySelector('.sreward').value;
+     oneTimeDiv.style.display = rtype==='oneTime'?'block':'none';
+     timerDiv.style.display = rtype==='timer'?'block':'none';
+     freetimeDiv.style.display = rtype==='freetime'?'block':'none';
+   } else {
+     oneTimeDiv.style.display='none';
+     timerDiv.style.display='none';
+     freetimeDiv.style.display='none';
+   }
+   redirectDiv.style.display = stype==='wheel_redirect'?'block':'none';
+ }
+ function addRow(s){
+   const d=document.createElement('div');d.className='srow';d.dataset.consumed=s&&s.consumed?'1':'';
+   const i1=document.createElement('input');i1.type='text';i1.maxLength=20;i1.value=s?s.label:'';i1.placeholder='LABEL';d.appendChild(i1);
+   const st=document.createElement('select');st.className='stype';st.style.width='90px';st.style.flex='none';
+   ['action','reward','wheel_redirect'].forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t==='wheel_redirect'?'REDIRECT':t.toUpperCase();if(s&&s.sliceType===t)o.selected=true;st.appendChild(o)});
+   d.appendChild(st);
+   const rewardDiv=document.createElement('div');rewardDiv.className='rewardDiv';rewardDiv.style.display='none';rewardDiv.style.flexBasis='100%';rewardDiv.style.display='flex';rewardDiv.style.gap='6px';
+   const rt=document.createElement('select');rt.className='sreward';rt.style.width='90px';rt.style.flex='none';
+   ['oneTime','timer','freetime'].forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t==='oneTime'?'ONE-TIME':t==='timer'?'TIMER':'FREETIME';if(s&&s.rewardType===t)o.selected=true;rt.appendChild(o)});
+   rewardDiv.appendChild(rt);
+   const oneTimeDiv=document.createElement('div');oneTimeDiv.className='oneTimeDiv';oneTimeDiv.style.display='none';oneTimeDiv.style.flexBasis='100%';oneTimeDiv.style.display='flex';oneTimeDiv.style.gap='6px';
+   const itemTypeSel=document.createElement('select');itemTypeSel.className='itemType';itemTypeSel.style.width='80px';itemTypeSel.style.flex='none';
+   ['coins','spins','treat','episode'].forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t.toUpperCase();if(s&&s.itemType===t)o.selected=true;itemTypeSel.appendChild(o)});
+   const itemAmt=document.createElement('input');itemAmt.type='number';itemAmt.min='1';itemAmt.className='itemAmt';itemAmt.style.width='60px';itemAmt.style.flex='none';itemAmt.value=s&&s.itemAmount?s.itemAmount:1;
+   oneTimeDiv.appendChild(itemTypeSel);oneTimeDiv.appendChild(itemAmt);
+   const timerDiv=document.createElement('div');timerDiv.className='timerDiv';timerDiv.style.display='none';timerDiv.style.flexBasis='100%';
+   const timerMin=document.createElement('input');timerMin.type='number';timerMin.min='1';timerMin.className='timerMin';timerMin.style.width='80px';timerMin.placeholder='MINUTES';timerMin.value=s&&s.timerMinutes?s.timerMinutes:10;
+   timerDiv.appendChild(timerMin);
+   const freetimeDiv=document.createElement('div');freetimeDiv.className='freetimeDiv';freetimeDiv.style.display='none';freetimeDiv.style.flexBasis='100%';
+   const freeMin=document.createElement('input');freeMin.type='number';freeMin.min='1';freeMin.className='freeMin';freeMin.style.width='80px';freeMin.placeholder='MINUTES';freeMin.value=s&&s.timerMinutes?s.timerMinutes:10;
+   freetimeDiv.appendChild(freeMin);
+   rewardDiv.appendChild(oneTimeDiv);rewardDiv.appendChild(timerDiv);rewardDiv.appendChild(freetimeDiv);
+   d.appendChild(rewardDiv);
+   const redirectDiv=document.createElement('div');redirectDiv.className='redirectDiv';redirectDiv.style.display='none';redirectDiv.style.flexBasis='100%';
+   const targetSel=document.createElement('select');targetSel.className='targetWheel';targetSel.style.width='160px';
+   S.wheels.forEach(x=>{if(x.id!==w.id){const o=document.createElement('option');o.value=x.id;o.textContent=x.name;if(s&&s.targetWheelId===x.id)o.selected=true;targetSel.appendChild(o)}});
+   redirectDiv.appendChild(targetSel);
+   d.appendChild(redirectDiv);
+   const iw=document.createElement('input');iw.type='number';iw.min='0';iw.step='0.5';iw.className='swt';iw.value=(s&&s.wt!=null)?s.wt:1;iw.title='WEIGHT';d.appendChild(iw);
+   const pc=document.createElement('span');pc.className='spc';d.appendChild(pc);
+   const x=document.createElement('button');x.className='btn red';x.textContent='X';x.style.padding='8px';x.onclick=()=>{d.remove();updPct()};d.appendChild(x);
+   box.appendChild(d);
+   updateRowVisibility(d);
+   st.addEventListener('change',()=>updateRowVisibility(d));
+   rt.addEventListener('change',()=>updateRowVisibility(d));
+ }
+ w.slices.forEach(addRow);
+ updPct();
+ box.addEventListener('input',()=>{updPct();[...box.children].forEach(row=>updateRowVisibility(row))});
+ box.addEventListener('change',()=>{updPct();[...box.children].forEach(row=>updateRowVisibility(row))});
+ $('ewAdd').onclick=()=>{addRow(null);updPct()};
+ if($('ewReset'))$('ewReset').onclick=()=>{w.slices.forEach(s=>s.consumed=false);sfx.gem();log('Unsealed '+w.name);save();closeModal();renderAll()};
+ $('ewOK').onclick=()=>{
+  w.name=$('ewN').value.trim()||w.name;w.cost=parseInt($('ewC').value)||0;
+  const rows=[...box.children];const ns=[];
+  rows.forEach((r,i)=>{
+   const lab=r.querySelector('input[type=text]').value.trim();if(!lab)return;
+   const sl={label:lab,consumed:r.dataset.consumed==='1'};
+   let wt=parseFloat(r.querySelector('.swt').value);if(!isFinite(wt)||wt<0)wt=1;sl.wt=wt;
+   const stype=r.querySelector('.stype').value;
+   sl.sliceType=stype;
+   sl.rewardType=null;sl.rewardValue=null;sl.timerMinutes=null;sl.itemType=null;sl.itemAmount=0;sl.targetWheelId=null;
+   if(stype==='reward' || stype==='action'){
+     const rt=r.querySelector('.sreward').value;
+     sl.rewardType=rt;
+     if(rt==='oneTime'){
+       sl.itemType=r.querySelector('.itemType').value;
+       sl.itemAmount=parseInt(r.querySelector('.itemAmt').value)||1;
+       sl.rewardValue=sl.itemType+':'+sl.itemAmount;
+     } else if(rt==='timer'){
+       sl.timerMinutes=parseInt(r.querySelector('.timerMin').value)||10;
+       sl.rewardValue=sl.timerMinutes;
+     } else if(rt==='freetime'){
+       sl.timerMinutes=parseInt(r.querySelector('.freeMin').value)||10;
+       sl.rewardValue=sl.timerMinutes;
+     }
+   } else if(stype==='wheel_redirect'){
+     sl.targetWheelId=r.querySelector('.targetWheel').value;
+     sl.rewardType='redirect';
+   }
+   ns.push(sl);
+  });
+  if(!ns.length)return toast('NEED AT LEAST 1 SLICE');
+  w.slices=ns;sfx.win();log('Edited wheel "'+w.name+'"');save();closeModal();renderAll()};
+ $('ewDel').onclick=()=>{if(confirm('Delete wheel "'+w.name+'" forever?')){S.wheels=S.wheels.filter(x=>x.id!==id);sfx.buzz();save();closeModal();show('wheels')}};
+ $('ewX').onclick=closeModal;
+}
+
+/* ---------- SETTINGS ---------- */
+$('btnSet').onclick=()=>{sfx.click();const m=$('mbox');
+ m.innerHTML='<h3>⚙ RULES OF RUBINUS</h3>'+
+ '<p class="sub">RUBY VALUE (coins)</p><input id="stR" type="number" value="'+S.rubyValue+'">'+
+ '<p class="sub" style="margin-top:8px">DIAMOND VALUE (coins)</p><input id="stD" type="number" value="'+S.diamondValue+'">'+
+ '<p class="sub" style="margin-top:8px">SIN PENALTY (coins)</p><input id="stP" type="number" value="'+S.penalty+'">'+
+ '<p class="sub" style="margin-top:8px">GEM STREAK THRESHOLD (gems/day)</p><input id="stG" type="number" value="'+(S.streak.gemThreshold||3)+'">'+
+ '<div class="row" style="margin-top:14px"><button class="btn green" id="stOK">SAVE</button><button class="btn red" id="stW">WIPE SAVE</button><button class="btn" id="stX">CLOSE</button></div>';
+ $('mroot').style.display='flex';
+ $('stOK').onclick=()=>{S.rubyValue=parseInt($('stR').value)||20;S.diamondValue=parseInt($('stD').value)||60;S.penalty=parseInt($('stP').value)||200;S.streak.gemThreshold=parseInt($('stG').value)||3;sfx.win();save();closeModal();renderAll()};
+ $('stW').onclick=()=>{if(confirm('WIPE EVERYTHING?')){localStorage.removeItem(LS);location.reload()}};
+ $('stX').onclick=closeModal};
+$('btnSfx').onclick=()=>{S.sfx=!S.sfx;save();paintToggles();if(S.sfx)sfx.click()};
+$('btnMus').onclick=()=>{sfx.click();setMusic(!S.music)};
+
+/* ---------- RESET ---------- */
+function wipeSave(){if(confirm('WIPE ALL PROGRESS? This cannot be undone.')){localStorage.removeItem(LS);location.reload()}}
+
+/* ---------- BOOT ---------- */
+function renderAll(){resetDiamondWheelsIfNeeded();renderHeader();renderWheels();renderVault();renderTime();renderForge()}
+$('logoFrame').appendChild(sprite('ruby',3));
+[['ni0','wheel',2],['ni1','coin',2],['ni2','hour',2],['ni3','hammer',2]].forEach(a=>{$(a[0]).appendChild(sprite(a[1],a[2]))});
+paintToggles();renderAll();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if($('scr-spin').style.display!=='none')drawWheel()});
+if(S.timer&&S.timer.endAt<=Date.now()){S.timer=null;save();setTimeout(()=>resultModal('hour',"TIME'S UP!",'YOUR FREE TIME ENDED WHILE YOU WERE AWAY.','OK'),600)}
+if(!S.seenIntro){S.seenIntro=true;save();
+ const m=$('mbox');m.innerHTML='<h3>★ WELCOME TO RUBINUS v5.2 ★</h3><p style="font-size:8px;text-align:center">SPIN WHEELS → COMPLETE QUESTS → LEVEL UP<br><br><span style="color:#7dff8a">DONE</span> = +1 GEM + 10 XP<br><span style="color:#ccc">DECLINE</span> = DISCARD<br><span style="color:#ff8090">☠</span> = SELF PENALTY<br><span style="color:#ff80d0">EPISODES</span> = REWARDS IN INVENTORY<br><span style="color:#ffd24a">ACTION SLICES</span> CAN HAVE BONUS REWARDS<br><span style="color:#7ef0ff">ACTION TIMERS</span> RING WHEN YOUR TASK TIME IS UP<br><span style="color:#ff5b5b">REWARD TIMERS</span> START WHEN YOU CHOOSE<br>DIAMOND WHEEL RESETS DAILY<br><br>✨ PET SLIME! ✨<br>Evolves into unique shapes.<br>Tap it in the VAULT to pet!<br>Leveling is now much easier.<br><br>GOOD LUCK, '+getTitle().toUpperCase()+'.</p><button class="btn big green" id="inOK" style="margin-top:12px">BEGIN</button>';
+ $('mroot').style.display='flex';$('inOK').onclick=()=>{sfx.fanfare();closeModal()}}
+</script>
+</body>
+</html>
